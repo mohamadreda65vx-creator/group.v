@@ -1,16 +1,17 @@
 import "server-only";
 import { randomUUID } from "crypto";
+import { AsyncLocalStorage } from "async_hooks";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
-import { AGENT_BY_ID, envModelFor } from "@/lib/agency/agents";
+import { AGENT_BY_ID, buildModelChain } from "@/lib/agency/agents";
 import { brandFromRow, contentFromRow, projectFromRow, taskFromRow } from "@/lib/agency/mappers";
 import * as P from "@/lib/agency/prompts";
-import { searchReferences, type RefImage } from "@/lib/agency/refs";
+import { resolveClientRefs, searchReferencesDetailed, type RefImage } from "@/lib/agency/refs";
 import { extractJson } from "@/lib/ai/json";
 import { withUserKeys } from "@/lib/ai/keys";
 import {
-  generateImage, generateText, parseModel, pollVideo, sizeFor, startVideo,
-  type Aspect, type ImageInput, type ModelRef,
+  generateImageChain, generateTextChain, parseModel, pollVideo, sizeFor, startVideoChain,
+  type Aspect, type Attempt, type ImageInput, type ModelRef,
 } from "@/lib/ai/providers";
 import type {
   AgentId, Brand, ContentItem, DesignPack, DesignSpec, DesignSystem, Platform, Project,
@@ -31,10 +32,37 @@ const MAX_AUTO_REVISIONS = 2;
 
 /* ─────────────────────────── helpers ─────────────────────────── */
 
-async function resolveModel(db: Db, userId: string, agentId: AgentId): Promise<ModelRef> {
-  const { data } = await db.from("agent_settings").select("model").eq("owner_ref", userId).eq("agent_id", agentId).maybeSingle();
-  const override = (data as { model?: string } | null)?.model;
-  return parseModel(override || envModelFor(AGENT_BY_ID[agentId]));
+/** Per-task log of which models were tried; saved into the task output so the office can show fallbacks. */
+const usage = new AsyncLocalStorage<Attempt[]>();
+const note = (attempts: Attempt[]) => usage.getStore()?.push(...attempts);
+
+/**
+ * The employee's ordered model chain: their primary, their own fallbacks, the env default, then the auto safety net.
+ * Works before migration 0007 is applied (falls back to the single `model` column).
+ */
+async function resolveModel(db: Db, userId: string, agentId: AgentId): Promise<ModelRef[]> {
+  type SettingRow = { model?: string; fallbacks?: unknown; auto_fallback?: boolean };
+  const full = await db.from("agent_settings").select("model, fallbacks, auto_fallback").eq("owner_ref", userId).eq("agent_id", agentId).maybeSingle();
+  let row = (full.error ? null : full.data) as SettingRow | null;
+  if (full.error) {
+    const basic = await db.from("agent_settings").select("model").eq("owner_ref", userId).eq("agent_id", agentId).maybeSingle();
+    row = basic.data as SettingRow | null;
+  }
+  const ids = buildModelChain(AGENT_BY_ID[agentId], {
+    model: row?.model,
+    fallbacks: Array.isArray(row?.fallbacks) ? (row.fallbacks as string[]) : [],
+    autoFallback: row?.auto_fallback,
+  });
+  const chain: ModelRef[] = [];
+  for (const id of ids) {
+    try {
+      chain.push(parseModel(id));
+    } catch {
+      /* ignore malformed entries */
+    }
+  }
+  if (chain.length === 0) throw new Error("مفيش موديل صالح للموظف ده — راجع صفحة الإعدادات.");
+  return chain;
 }
 
 async function uploadBytes(db: Db, userId: string, bytes: Buffer, mime: string, folder: string): Promise<string> {
@@ -74,8 +102,11 @@ async function taskOutput(db: Db, contentId: string, kind: string): Promise<Row>
   return ((data as { output?: Row } | null)?.output ?? {}) as Row;
 }
 
-const text = (m: ModelRef, p: { system: string; prompt: string }, extra: { maxTokens?: number; images?: ImageInput[]; webSearch?: boolean } = {}) =>
-  generateText({ model: m, system: p.system, prompt: p.prompt, json: true, ...extra });
+const text = async (chain: ModelRef[], p: { system: string; prompt: string }, extra: { maxTokens?: number; images?: ImageInput[]; webSearch?: boolean } = {}) => {
+  const r = await generateTextChain(chain, { system: p.system, prompt: p.prompt, json: true, ...extra });
+  note(r.attempts);
+  return r.value;
+};
 
 /* ─────────────────────────── entry point ─────────────────────────── */
 
@@ -100,7 +131,17 @@ async function runTaskInner(db: Db, userId: string, taskId: string): Promise<Run
   }
 
   try {
-    const result = await dispatch(db, userId, task);
+    const attempts: Attempt[] = [];
+    const result = await usage.run(attempts, () => dispatch(db, userId, task));
+    const used = attempts.filter((a) => a.ok).map((a) => a.model);
+    const failedOver = attempts.filter((a) => !a.ok);
+    if (used.length || failedOver.length) {
+      result.output = {
+        ...(result.output ?? task.output),
+        modelsUsed: Array.from(new Set(used)),
+        ...(failedOver.length ? { fallbackLog: failedOver.slice(0, 8).map((a) => `${a.model}: ${a.error ?? "failed"}`) } : {}),
+      };
+    }
     const finishing = result.status !== "working";
     await db
       .from("tasks")
@@ -164,10 +205,13 @@ async function research(db: Db, userId: string, project: Project, brand: Brand):
     queries = [`${brand.industry} social media photography`, `${brand.industry} lifestyle ${brand.country}`];
   }
 
-  const found = await searchReferences(queries);
-  if (found.length === 0) warnings.push("لا توجد مفاتيح لمصادر الصور (Unsplash/Pexels/Pixabay) — التحليل البصري اعتمد على صور العميل وهوية البراند فقط.");
+  const { items: found, report } = await searchReferencesDetailed(queries);
+  if (found.length === 0) warnings.push("مفيش أي مصدر صور رجّع نتايج — التحليل البصري اعتمد على صور العميل وهوية البراند فقط.");
+  for (const r of report) if (!r.ok && r.error && r.error !== "no key" && r.error !== "no token") warnings.push(`مصدر ${r.source} مارجّعش نتايج: ${r.error}`);
 
-  const clientRefs: RefImage[] = project.options.referenceImageUrls.slice(0, 5).map((url) => ({ source: "unsplash", url, thumb: url, credit: "client", link: url }));
+  const resolved = await resolveClientRefs(project.options.referenceImageUrls);
+  warnings.push(...resolved.warnings);
+  const clientRefs: RefImage[] = resolved.items;
   const analyse = [...clientRefs, ...found].slice(0, 10);
   const sources = Array.from(new Set([...(clientRefs.length ? ["client"] : []), ...found.map((f) => f.source)]));
 
@@ -186,7 +230,7 @@ async function research(db: Db, userId: string, project: Project, brand: Brand):
 
   let market: Row = {};
   try {
-    const raw = await text(model, P.marketResearchPrompt(brand, project), { maxTokens: 5000, webSearch: model.provider === "anthropic" });
+    const raw = await text(model, P.marketResearchPrompt(brand, project), { maxTokens: 5000, webSearch: true });
     market = extractJson<Row>(raw);
   } catch (e) {
     warnings.push(`بحث السوق فشل: ${e instanceof Error ? e.message : "unknown"}`);
@@ -195,14 +239,14 @@ async function research(db: Db, userId: string, project: Project, brand: Brand):
   if (analyse.length) {
     await db.from("visual_references").insert(
       analyse.map((r) => ({
-        brand_id: brand.id, project_id: project.id, source: r.source === "unsplash" && r.credit === "client" ? "client" : r.source,
+        brand_id: brand.id, project_id: project.id, source: r.source,
         url: r.url, thumb_url: r.thumb, credit: r.credit, note: r.link,
       })),
     );
   }
 
   await db.from("projects").update({ research: market, visual_dna: dna }).eq("id", project.id);
-  return { status: "delivered", output: { references: analyse.length, sources, warnings, palette: dna.palette ?? [] } };
+  return { status: "delivered", output: { references: analyse.length, sources, sourceReport: report, warnings, palette: dna.palette ?? [] } };
 }
 
 async function strategy(db: Db, userId: string, project: Project, brand: Brand): Promise<Handled> {
@@ -372,7 +416,9 @@ async function design(db: Db, userId: string, project: Project, brand: Brand, ta
         dna.avoid?.length ? `Avoid: ${dna.avoid.join(", ")}.` : "",
       ].filter(Boolean).join(" ");
       try {
-        const img = await generateImage({ model, prompt, aspect, references });
+        const r = await generateImageChain(model, { prompt, aspect, references });
+        note(r.attempts);
+        const img = r.value;
         const url = await uploadBytes(db, userId, Buffer.from(img.base64, "base64"), img.mime, "raw");
         rawUrls.push(url);
         return { ...slide, background: { type: "image", url } as DesignSpec["background"] };
@@ -406,12 +452,15 @@ async function video(db: Db, userId: string, project: Project, brand: Brand, tas
   const copyOut = await taskOutput(db, item.id, "copy");
   const promptModel = await resolveModel(db, userId, "art_director");
   const { prompt } = extractJson<{ prompt: string }>(await text(promptModel, P.videoPrompt(brand, project, item, copyOut, project.visualDna), { maxTokens: 1200 }));
-  const operation = await startVideo({ model: videoModel, prompt, aspect: "9:16", seconds: 8 });
+  const started = await startVideoChain(videoModel, { prompt, aspect: "9:16", seconds: 8 });
+  note(started.attempts);
+  const operation = started.value;
+  const videoProvider = started.used.provider;
   await db
     .from("content_items")
     .update({
       video: {
-        status: "generating", provider: videoModel.provider, operation, prompt,
+        status: "generating", provider: videoProvider, operation, prompt,
         script: String(copyOut.script ?? ""), shots: Array.isArray(copyOut.shots) ? copyOut.shots : [],
       },
     })

@@ -22,6 +22,21 @@ export function ConnectionsPanel({ onChanged }: { onChanged: () => void }) {
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: "success" | "danger" | "warning"; text: string } | null>(null);
+  const [report, setReport] = useState<{ source: string; ok: boolean; count: number; error?: string }[] | null>(null);
+  const [testing, setTesting] = useState(false);
+
+  async function testSources() {
+    setTesting(true);
+    setReport(null);
+    try {
+      const res = await fetch("/api/refs/test");
+      const d = (await res.json()) as { report?: typeof report; error?: string };
+      if (!res.ok || !d.report) setMsg({ tone: "danger", text: d.error ?? "فشل الاختبار" });
+      else setReport(d.report);
+    } finally {
+      setTesting(false);
+    }
+  }
 
   const load = useCallback(async () => {
     const res = await fetch("/api/keys");
@@ -93,7 +108,24 @@ export function ConnectionsPanel({ onChanged }: { onChanged: () => void }) {
         المفتاح بيتحقق منه الأول بمكالمة قراءة بسيطة، وبعدها بيتحفظ مشفّر (AES-256) ومابيرجعش للمتصفح تاني. بتظهر بس آخر 4 حروف.
       </Notice>
       {group("model", "موديلات الذكاء الاصطناعي", "كل موظف بيشتغل بالمزوّد اللي تختاره له في الأسفل.")}
-      {group("images", "مصادر الإلهام البصري", "اختياري — كل مصدر بيدّي ياسمين صور مرجعية جديدة. كل ما ربطت أكتر الهوية البصرية بتبقى أغنى.")}
+      {group("images", "مصادر الإلهام البصري", "Openverse وWikimedia شغّالين من غير مفاتيح. الباقي اختياري — كل مصدر بيدّي ياسمين صور مرجعية جديدة. Pinterest مالوش بحث عام مفتوح: الـ Token بيقرا بوردات حسابك، ولينكات الـ Pins بتتفتح من البريف.")}
+      <div className="rounded-2xl border border-line bg-panel p-4">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] font-semibold text-white">اختبار مصادر الصور</p>
+          <Button variant="outline" onClick={() => void testSources()} disabled={testing}>{testing ? "بيجرّب…" : "جرّب كل المصادر دلوقتي"}</Button>
+        </div>
+        {report ? (
+          <ul className="mt-3 space-y-1.5 text-[12px]">
+            {report.map((r) => (
+              <li key={r.source} className="flex items-start gap-2">
+                <span className={r.ok ? "text-emerald-300" : "text-rose-300"}>{r.ok ? "✓" : "✗"}</span>
+                <span className="font-mono text-white/80" dir="ltr">{r.source}</span>
+                <span className="text-white/45">{r.ok ? `${r.count} صورة` : r.error ?? "مفيش نتايج"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
     </div>
   );
 }

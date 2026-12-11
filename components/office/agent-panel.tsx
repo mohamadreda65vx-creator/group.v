@@ -107,6 +107,8 @@ export function AgentPanel({ agent, model, tasks, content, project, onClose, onC
                 {t.kind === "strategy" && t.status !== "queued" ? <Link href={`/projects/${project.id}/strategy`} className="mt-2 inline-block text-[12px] text-brand-300 underline">فتح ملف الاستراتيجية</Link> : null}
                 {t.kind === "plan" && t.status === "delivered" ? <Link href={`/projects/${project.id}`} className="mt-2 inline-block text-[12px] text-brand-300 underline">فتح الكالندر</Link> : null}
                 {Array.isArray(t.output.warnings) && t.output.warnings.length ? <p className="mt-2 text-[11px] leading-5 text-amber-300/80">{(t.output.warnings as string[]).join(" · ")}</p> : null}
+                {Array.isArray(t.output.modelsUsed) && t.output.modelsUsed.length ? <p className="mt-2 font-mono text-[10px] text-white/35" dir="ltr">via {(t.output.modelsUsed as string[]).join(", ")}</p> : null}
+                {Array.isArray(t.output.fallbackLog) && t.output.fallbackLog.length ? <p className="mt-1 text-[11px] leading-5 text-amber-300/80">⚡ انتقل لموديل احتياطي: {(t.output.fallbackLog as string[]).slice(0, 3).join(" · ")}</p> : null}
                 {t.error ? <p className="mt-2 rounded-lg bg-rose-500/10 p-2 text-[11px] leading-5 text-rose-200" dir="auto">{t.error}</p> : null}
                 {t.status === "failed" ? <Button size="sm" variant="outline" className="mt-2" onClick={() => void retry(t.id)}><RotateCcw className="h-3.5 w-3.5" /> إعادة المحاولة</Button> : null}
               </article>

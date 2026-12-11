@@ -21,6 +21,8 @@ async function verify(name: KeyName, key: string): Promise<{ ok: boolean; checke
     if (name === "anthropic") res = await fetch("https://api.anthropic.com/v1/models?limit=1", { headers: { "x-api-key": key, "anthropic-version": "2023-06-01" } });
     else if (name === "openai") res = await fetch("https://api.openai.com/v1/models", { headers: { authorization: `Bearer ${key}` } });
     else if (name === "google") res = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key } });
+    else if (name === "openrouter") res = await fetch("https://openrouter.ai/api/v1/auth/key", { headers: { authorization: `Bearer ${key}` } });
+    else if (name === "pinterest") res = await fetch("https://api.pinterest.com/v5/user_account", { headers: { authorization: `Bearer ${key}` } });
     else if (name === "unsplash") res = await fetch("https://api.unsplash.com/photos?per_page=1", { headers: { Authorization: `Client-ID ${key}` } });
     else if (name === "pexels") res = await fetch("https://api.pexels.com/v1/search?query=cafe&per_page=1", { headers: { Authorization: key } });
     else if (name === "pixabay") res = await fetch(`https://pixabay.com/api/?key=${encodeURIComponent(key)}&q=cafe&per_page=3`);

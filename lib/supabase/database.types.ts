@@ -15,7 +15,7 @@ export interface Database {
       content_items: Table<Record<string, Json>>;
       tasks: Table<Record<string, Json>>;
       visual_references: Table<Record<string, Json>>;
-      agent_settings: Table<{ owner_ref: string; agent_id: string; model: string }>;
+      agent_settings: Table<{ owner_ref: string; agent_id: string; model: string; fallbacks: string[]; auto_fallback: boolean }>;
       brand_strategies: Table<Record<string, Json>>;
       provider_keys: Table<{ owner_ref: string; provider: string; key_enc: string; last4: string; verified: boolean; updated_at: string }>;
     };

@@ -141,8 +141,8 @@ export function BriefDialog({ open, onClose, onCreated, presetBrandId }: { open:
           </div>
         </div>
 
-        <Field label="صور إلهام من العميل (روابط مباشرة للصور، رابط في كل سطر)" hint="الفريق هيدمجها مع صور من Unsplash وPexels وPixabay (لو مفاتيحهم متضافة) ويطلّع منها الهوية البصرية.">
-          <Textarea dir="ltr" value={refs} onChange={(e) => setRefs(e.target.value)} rows={3} placeholder="https://…/image.jpg" />
+        <Field label="صور إلهام من العميل (روابط صور مباشرة أو Pins/بوردات Pinterest، رابط في كل سطر)" hint="الفريق هيدمجها مع صور من Openverse وWikimedia (من غير مفاتيح) وUnsplash وPexels وPixabay وPinterest (لو مربوطين) ويطلّع منها الهوية البصرية. بوردات Pinterest محتاجة Access Token.">
+          <Textarea dir="ltr" value={refs} onChange={(e) => setRefs(e.target.value)} rows={3} placeholder="https://…/image.jpg  أو  https://pinterest.com/pin/123…" />
         </Field>
       </div>
     </Modal>

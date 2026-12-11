@@ -190,6 +190,14 @@ html[data-theme="charcoal"] .bg-panel {
   50% { transform: translateY(-2px); }
 }
 .agent-typing { animation: agent-bob 0.9s ease-in-out infinite; }
+@keyframes agent-walk {
+  0%, 100% { transform: translateY(0) rotate(-2deg); }
+  50% { transform: translateY(-5px) rotate(2deg); }
+}
+.agent-walk { animation: agent-walk 0.42s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .agent-walk, .agent-typing { animation: none; }
+}
 @keyframes led-pulse {
   0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.55); }
   50% { opacity: 0.75; box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }

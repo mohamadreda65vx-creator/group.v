@@ -7,7 +7,7 @@ import { getKey, KEY_META, type KeyName } from "@/lib/ai/keys";
  * into the business logic — swap a model by changing one env line.
  */
 
-export type Provider = "anthropic" | "openai" | "google" | "fal";
+export type Provider = "anthropic" | "openai" | "google" | "fal" | "openrouter";
 export interface ModelRef {
   provider: Provider;
   model: string;
@@ -25,7 +25,7 @@ export function parseModel(value: string): ModelRef {
   const idx = value.indexOf(":");
   if (idx === -1) throw new Error(`Model must look like "provider:model-id", got "${value}".`);
   const provider = value.slice(0, idx) as Provider;
-  if (!["anthropic", "openai", "google", "fal"].includes(provider)) throw new Error(`Unknown provider "${provider}".`);
+  if (!["anthropic", "openai", "google", "fal", "openrouter"].includes(provider)) throw new Error(`Unknown provider "${provider}".`);
   return { provider, model: value.slice(idx + 1) };
 }
 
@@ -104,24 +104,26 @@ export async function generateText(req: TextRequest): Promise<string> {
     return data.content.filter((b) => b.type === "text").map((b) => b.text ?? "").join("\n").trim();
   }
 
-  if (provider === "openai") {
+  if (provider === "openai" || provider === "openrouter") {
+    const viaRouter = provider === "openrouter";
     const parts: unknown[] = [{ type: "text", text: req.prompt }];
     for (const img of req.images ?? []) {
       const inline = img.url && !img.base64 ? null : await toInline(img);
       parts.push({ type: "image_url", image_url: { url: inline ? `data:${inline.mime};base64,${inline.base64}` : img.url } });
     }
     const data = await http<{ choices: { message: { content: string } }[] }>(
-      "https://api.openai.com/v1/chat/completions",
+      viaRouter ? "https://openrouter.ai/api/v1/chat/completions" : "https://api.openai.com/v1/chat/completions",
       {
         method: "POST",
-        headers: { "content-type": "application/json", authorization: `Bearer ${key("openai")}` },
+        headers: { "content-type": "application/json", authorization: `Bearer ${key(provider)}`, ...(viaRouter ? { "x-title": "Osama Group" } : {}) },
         body: JSON.stringify({
           model,
+          ...(viaRouter ? { max_tokens: maxTokens } : {}),
           messages: [...(req.system ? [{ role: "system", content: req.system }] : []), { role: "user", content: parts }],
-          ...(req.json ? { response_format: { type: "json_object" } } : {}),
+          ...(req.json && !viaRouter ? { response_format: { type: "json_object" } } : {}),
         }),
       },
-      "OpenAI",
+      viaRouter ? "OpenRouter" : "OpenAI",
     );
     return data.choices[0]?.message?.content?.trim() ?? "";
   }
@@ -225,6 +227,32 @@ export async function generateImage(req: ImageRequest): Promise<ImageResult> {
       return { base64: inline.base64, mime: inline.mime };
     }
     throw new Error("OpenAI returned no image.");
+  }
+
+  if (provider === "openrouter") {
+    const content: unknown[] = [];
+    for (const ref of (req.references ?? []).slice(0, 3)) {
+      const inline = await toInline(ref);
+      content.push({ type: "image_url", image_url: { url: `data:${inline.mime};base64,${inline.base64}` } });
+    }
+    content.push({ type: "text", text: `${req.prompt} (aspect ratio ${req.aspect})` });
+    const data = await http<{ choices?: { message?: { images?: { image_url?: { url?: string } }[] } }[] }>(
+      "https://openrouter.ai/api/v1/chat/completions",
+      {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${key("openrouter")}`, "x-title": "Osama Group" },
+        body: JSON.stringify({ model, modalities: ["image", "text"], messages: [{ role: "user", content }] }),
+      },
+      "OpenRouter image",
+    );
+    const dataUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+    const m = dataUrl?.match(/^data:([^;]+);base64,(.+)$/);
+    if (m) return { base64: m[2], mime: m[1] };
+    if (dataUrl?.startsWith("http")) {
+      const inline = await toInline({ url: dataUrl });
+      return { base64: inline.base64, mime: inline.mime };
+    }
+    throw new Error("OpenRouter returned no image (this model may not generate images).");
   }
 
   if (provider === "fal") {
@@ -346,4 +374,62 @@ async function falRun<T>(model: string, input: Record<string, unknown>): Promise
     }
   }
   throw new Error("fal timed out.");
+}
+
+
+/* ───────────────────────────── FALLBACK CHAINS ─────────────────────────────
+ * Each employee has an ordered list of models. If one fails (no key, rate limit, outage, blocked prompt…)
+ * the next one takes over immediately, so the employee never stops. Every attempt is recorded.
+ */
+
+export interface Attempt {
+  model: string;
+  ok: boolean;
+  error?: string;
+}
+
+export class ChainError extends Error {
+  attempts: Attempt[];
+  constructor(attempts: Attempt[]) {
+    super(`كل الموديلات فشلت: ${attempts.map((a) => `${a.model} → ${a.error ?? "?"}`).join(" | ")}`.slice(0, 1400));
+    this.attempts = attempts;
+  }
+}
+
+export const modelId = (m: ModelRef) => `${m.provider}:${m.model}`;
+
+async function runChain<T>(chain: ModelRef[], fn: (m: ModelRef) => Promise<T>, log?: Attempt[]): Promise<{ value: T; used: ModelRef; attempts: Attempt[] }> {
+  const attempts: Attempt[] = log ?? [];
+  for (const m of chain) {
+    if (!hasKey(m.provider)) {
+      attempts.push({ model: modelId(m), ok: false, error: "مفيش مفتاح للمزوّد ده" });
+      continue;
+    }
+    try {
+      const value = await fn(m);
+      attempts.push({ model: modelId(m), ok: true });
+      return { value, used: m, attempts };
+    } catch (e) {
+      attempts.push({ model: modelId(m), ok: false, error: (e instanceof Error ? e.message : String(e)).slice(0, 220) });
+    }
+  }
+  throw new ChainError(attempts);
+}
+
+export type ChainResult<T> = { value: T; used: ModelRef; attempts: Attempt[] };
+
+export function generateTextChain(chain: ModelRef[], req: Omit<TextRequest, "model">): Promise<ChainResult<string>> {
+  return runChain(chain, async (model) => {
+    const out = await generateText({ ...req, model });
+    if (!out.trim()) throw new Error("رد فاضي");
+    return out;
+  });
+}
+
+export function generateImageChain(chain: ModelRef[], req: Omit<ImageRequest, "model">): Promise<ChainResult<ImageResult>> {
+  return runChain(chain, (model) => generateImage({ ...req, model }));
+}
+
+export function startVideoChain(chain: ModelRef[], req: Omit<VideoRequest, "model">): Promise<ChainResult<string>> {
+  return runChain(chain, (model) => startVideo({ ...req, model }));
 }

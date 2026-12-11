@@ -3,12 +3,13 @@
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { CalendarDays, Pause, Play, Plus, Sparkles, TriangleAlert } from "lucide-react";
+import { CalendarDays, LayoutGrid, Pause, Play, Plus, Sparkles, TriangleAlert, Users } from "lucide-react";
 import { AgentPanel } from "@/components/office/agent-panel";
 import { BriefDialog } from "@/components/office/brief-dialog";
 import { ComposerStage } from "@/components/office/composer-stage";
 import { DeliveryRoom } from "@/components/office/delivery-room";
 import { Desk } from "@/components/office/desk";
+import { OfficeFloor } from "@/components/office/office-floor";
 import { useOffice, useRunner } from "@/components/office/use-office";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -31,6 +32,7 @@ function OfficeInner() {
   const [briefOpen, setBriefOpen] = useState(false);
   const [runnerOn, setRunnerOn] = useState(true);
   const [openAgent, setOpenAgent] = useState<AgentId | null>(null);
+  const [view, setView] = useState<"floor" | "cards">("floor");
   const [models, setModels] = useState<Record<string, string>>({});
   const [ready, setReady] = useState<Record<string, boolean>>({});
 
@@ -154,15 +156,25 @@ function OfficeInner() {
           ) : null}
 
           <section aria-label="أرضية المكتب" className="office-floor rounded-[28px] border border-line p-4 sm:p-6">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
               <h2 className="text-sm font-semibold text-white/80">فريق الشغل</h2>
-              <Link href={`/projects/${project.id}`} className="inline-flex items-center gap-1.5 text-xs text-brand-300 hover:text-brand-200"><CalendarDays className="h-4 w-4" /> كالندر المحتوى</Link>
+              <div className="flex items-center gap-3">
+                <div className="flex rounded-xl border border-line p-0.5 text-[11px]" role="tablist" aria-label="طريقة العرض">
+                  <button type="button" role="tab" aria-selected={view === "floor"} onClick={() => setView("floor")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "floor" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><Users className="h-3.5 w-3.5" /> المكتب</button>
+                  <button type="button" role="tab" aria-selected={view === "cards"} onClick={() => setView("cards")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "cards" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><LayoutGrid className="h-3.5 w-3.5" /> كروت</button>
+                </div>
+                <Link href={`/projects/${project.id}`} className="inline-flex items-center gap-1.5 text-xs text-brand-300 hover:text-brand-200"><CalendarDays className="h-4 w-4" /> كالندر المحتوى</Link>
+              </div>
             </div>
-            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-              {AGENTS.map((a) => (
-                <Desk key={a.id} agent={a} model={models[a.id] ?? a.defaultModel} tasks={byAgent.get(a.id) ?? []} onOpen={() => setOpenAgent(a.id)} />
-              ))}
-            </div>
+            {view === "floor" ? (
+              <OfficeFloor tasks={tasks} models={models} onOpen={setOpenAgent} />
+            ) : (
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                {AGENTS.map((a) => (
+                  <Desk key={a.id} agent={a} model={models[a.id] ?? a.defaultModel} tasks={byAgent.get(a.id) ?? []} onOpen={() => setOpenAgent(a.id)} />
+                ))}
+              </div>
+            )}
             {failed > 0 ? <p className="mt-3 flex items-center gap-1.5 text-xs text-rose-300"><TriangleAlert className="h-4 w-4" /> فيه {failed} مهمة فشلت — افتح الموظف وجرّب تاني.</p> : null}
           </section>
 

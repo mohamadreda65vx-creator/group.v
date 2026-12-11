@@ -3,16 +3,18 @@ import { AsyncLocalStorage } from "async_hooks";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { decrypt } from "@/lib/ai/crypto";
 
-export type KeyName = "anthropic" | "openai" | "google" | "fal" | "unsplash" | "pexels" | "pixabay";
+export type KeyName = "anthropic" | "openai" | "google" | "fal" | "openrouter" | "unsplash" | "pexels" | "pixabay" | "pinterest";
 
 export const KEY_META: Record<KeyName, { env: string; label: string; help: string; group: "model" | "images" }> = {
   anthropic: { env: "ANTHROPIC_API_KEY", label: "Anthropic (Claude)", help: "https://console.anthropic.com/settings/keys", group: "model" },
   openai: { env: "OPENAI_API_KEY", label: "OpenAI", help: "https://platform.openai.com/api-keys", group: "model" },
   google: { env: "GEMINI_API_KEY", label: "Google Gemini / Veo", help: "https://aistudio.google.com/apikey", group: "model" },
   fal: { env: "FAL_KEY", label: "fal.ai (Flux / Kling)", help: "https://fal.ai/dashboard/keys", group: "model" },
+  openrouter: { env: "OPENROUTER_API_KEY", label: "OpenRouter (كل الموديلات بمفتاح واحد)", help: "https://openrouter.ai/keys", group: "model" },
   unsplash: { env: "UNSPLASH_ACCESS_KEY", label: "Unsplash", help: "https://unsplash.com/oauth/applications", group: "images" },
   pexels: { env: "PEXELS_API_KEY", label: "Pexels", help: "https://www.pexels.com/api/", group: "images" },
   pixabay: { env: "PIXABAY_API_KEY", label: "Pixabay", help: "https://pixabay.com/api/docs/", group: "images" },
+  pinterest: { env: "PINTEREST_ACCESS_TOKEN", label: "Pinterest (Access Token)", help: "https://developers.pinterest.com/apps/", group: "images" },
 };
 
 const store = new AsyncLocalStorage<Partial<Record<KeyName, string>>>();
