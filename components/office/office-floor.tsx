@@ -14,14 +14,16 @@ interface Pt { x: number; y: number }
 
 /** Where each employee sits. Two rows of four on the left, shared rooms on the right. */
 const SEAT: Record<AgentId, Pt> = {
-  manager: { x: 11, y: 36 },
-  researcher: { x: 31, y: 36 },
-  strategist: { x: 51, y: 36 },
-  copywriter: { x: 71, y: 36 },
-  art_director: { x: 11, y: 80 },
-  designer: { x: 31, y: 80 },
-  video: { x: 51, y: 80 },
-  reviewer: { x: 71, y: 80 },
+  // The manager has a dedicated glass-walled office in the center.
+  manager: { x: 50, y: 13 },
+  // Each employee has an individual workstation inside a glass partition.
+  researcher: { x: 12, y: 42 },
+  strategist: { x: 32, y: 42 },
+  copywriter: { x: 52, y: 42 },
+  art_director: { x: 72, y: 42 },
+  designer: { x: 12, y: 82 },
+  video: { x: 32, y: 82 },
+  reviewer: { x: 52, y: 82 },
 };
 const DELIVERY: Pt = { x: 90, y: 30 };
 const COOLER: Pt = { x: 90, y: 78 };
@@ -229,8 +231,12 @@ function Person({ agent, actor, mine, onOpen }: { agent: AgentProfile; actor: Ac
             <span className="block truncate">{cap.text}{cap.tone === "work" ? <span className="caret" /> : null}</span>
           </span>
         ) : null}
-        <span className={cn("block", actor.walking ? "agent-walk" : working ? "agent-typing" : "")}>
+        <span className={cn("agent-figure relative mx-auto block", actor.walking ? "agent-walk" : working ? "agent-typing" : "")}>
+          <span className={cn("agent-arm agent-arm-left", actor.walking && "agent-arm-swing-left")} aria-hidden="true"><i /></span>
+          <span className={cn("agent-arm agent-arm-right", actor.walking && "agent-arm-swing-right")} aria-hidden="true"><i /></span>
           <AgentAvatar look={agent.look} size={66} working={working} />
+          <span className="agent-leg agent-leg-left" aria-hidden="true"><i /></span>
+          <span className="agent-leg agent-leg-right" aria-hidden="true"><i /></span>
         </span>
         {!seated ? <span className="absolute -bottom-1 start-1/2 h-2 w-9 -translate-x-1/2 rounded-full bg-black/40 blur-[2px]" aria-hidden="true" /> : null}
         {info.fellBack ? (
@@ -282,7 +288,25 @@ export function OfficeFloor({ tasks, models, onOpen }: { tasks: Task[]; models: 
     <div className="space-y-4">
       <div className="overflow-x-auto rounded-[24px]">
         <div className="office-floor relative min-w-[860px] overflow-hidden rounded-[24px] border border-line" style={{ aspectRatio: "16 / 8.6" }} dir="ltr">
-          {/* rooms */}
+          {/* Real-office layout: glass partitions, individual employee rooms, and a central manager office. */}
+          <div className="office-glass-office office-manager-room pointer-events-none absolute" aria-hidden="true">
+            <span className="office-room-label">مكتب المدير</span>
+            <span className="office-glass-door" />
+          </div>
+          {AGENTS.filter((a) => a.id !== "manager").map((a) => {
+            const seat = SEAT[a.id];
+            return (
+              <div
+                key={`glass-${a.id}`}
+                className="office-glass-office office-employee-room pointer-events-none absolute"
+                style={{ left: `${seat.x - 9}%`, top: `${seat.y - 19}%`, width: "18%", height: "34%" }}
+                aria-hidden="true"
+              >
+                <span className="office-glass-door" />
+              </div>
+            );
+          })}
+          <div className="office-walkway pointer-events-none absolute" aria-hidden="true"><span>الممر الرئيسي</span></div>
           <div className="pointer-events-none absolute inset-y-3 end-3 w-[17%] rounded-2xl border border-dashed border-white/10 bg-white/[0.015]" aria-hidden="true" />
 
           {/* delivery counter */}

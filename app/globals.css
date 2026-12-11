@@ -217,3 +217,45 @@ html[data-theme="charcoal"] .bg-panel {
   .print-area { color: #111 !important; }
   @page { size: A4; margin: 14mm; }
 }
+
+
+/* Human-like employee silhouettes: articulated arms, hands, legs and feet. */
+.agent-figure { width: 78px; height: 92px; isolation: isolate; }
+.agent-figure > :nth-child(3) { position: absolute; z-index: 2; inset-inline-start: 6px; top: 0; }
+.agent-arm { position: absolute; z-index: 1; top: 43px; width: 10px; height: 27px; border-radius: 999px; background: linear-gradient(90deg, #b97855, #e3ad88); transform-origin: 50% 5px; box-shadow: inset 1px 0 1px #ffffff35; }
+.agent-arm-left { left: 5px; transform: rotate(20deg); }
+.agent-arm-right { right: 5px; transform: rotate(-20deg); }
+.agent-arm i { position: absolute; bottom: -5px; left: 1px; width: 9px; height: 9px; border-radius: 45% 45% 55% 55%; background: #e0aa83; }
+.agent-leg { position: absolute; z-index: 0; top: 62px; width: 11px; height: 25px; border-radius: 4px 4px 7px 7px; background: linear-gradient(90deg, #263044, #475569); transform-origin: 50% 3px; }
+.agent-leg-left { left: 28px; }
+.agent-leg-right { right: 28px; }
+.agent-leg i { position: absolute; bottom: -3px; left: -2px; width: 16px; height: 6px; border-radius: 8px 8px 5px 5px; background: #d7dbe2; }
+.agent-walk .agent-arm-left, .agent-walk .agent-leg-right { animation: limb-forward 420ms ease-in-out infinite alternate; }
+.agent-walk .agent-arm-right, .agent-walk .agent-leg-left { animation: limb-back 420ms ease-in-out infinite alternate; }
+@keyframes limb-forward { from { transform: rotate(-24deg); } to { transform: rotate(28deg); } }
+@keyframes limb-back { from { transform: rotate(24deg); } to { transform: rotate(-28deg); } }
+@media (prefers-reduced-motion: reduce) { .agent-walk .agent-arm, .agent-walk .agent-leg { animation: none !important; } }
+
+
+/* Glass-walled, interactive-looking modern office layout. */
+.office-glass-office {
+  z-index: 1;
+  border: 1px solid rgba(166, 220, 255, .48);
+  border-radius: 13px;
+  background: linear-gradient(145deg, rgba(125, 211, 252, .075), rgba(186, 230, 253, .018));
+  box-shadow: inset 0 0 22px rgba(125, 211, 252, .045), 0 0 0 1px rgba(255,255,255,.025), 0 12px 26px rgba(0,0,0,.12);
+  backdrop-filter: blur(1.5px);
+}
+.office-glass-office::before, .office-glass-office::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 1px;
+  background: linear-gradient(180deg, transparent, rgba(186,230,253,.65) 18%, rgba(186,230,253,.18) 82%, transparent);
+}
+.office-glass-office::before { left: 9px; }
+.office-glass-office::after { right: 9px; }
+.office-manager-room { left: 39%; top: 1.5%; width: 22%; height: 27%; border-color: rgba(196, 181, 253, .72); background: linear-gradient(145deg, rgba(167,139,250,.12), rgba(125,211,252,.035)); box-shadow: inset 0 0 28px rgba(167,139,250,.08), 0 0 24px rgba(139,92,246,.08); }
+.office-room-label { position: absolute; top: 5px; left: 50%; transform: translateX(-50%); white-space: nowrap; padding: 3px 9px; border: 1px solid rgba(196,181,253,.3); border-radius: 999px; background: rgba(35,25,58,.82); color: rgba(237,233,254,.9); font-size: 10px; letter-spacing: .02em; }
+.office-glass-door { position: absolute; bottom: -1px; inset-inline-start: 18%; width: 26%; height: 9px; border: 1px solid rgba(186,230,253,.62); border-bottom: 0; border-radius: 7px 7px 0 0; background: rgba(125,211,252,.09); }
+.office-manager-room .office-glass-door { border-color: rgba(196,181,253,.72); background: rgba(167,139,250,.13); }
+.office-employee-room { border-radius: 10px; }
+.office-walkway { z-index: 0; left: 2%; right: 20%; top: 58.5%; height: 3.5%; border-top: 1px dashed rgba(255,255,255,.12); border-bottom: 1px dashed rgba(255,255,255,.12); background: linear-gradient(90deg, transparent, rgba(255,255,255,.025), transparent); }
+.office-walkway span { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); padding: 1px 9px; border-radius: 999px; background: #17171d; color: rgba(255,255,255,.3); font-size: 9px; white-space: nowrap; }

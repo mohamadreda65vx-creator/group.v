@@ -130,8 +130,8 @@ async function runTaskInner(db: Db, userId: string, taskId: string): Promise<Run
     if (!claimed || claimed.length === 0) return { status: "skipped" };
   }
 
+  const attempts: Attempt[] = [];
   try {
-    const attempts: Attempt[] = [];
     const result = await usage.run(attempts, () => dispatch(db, userId, task));
     const used = attempts.filter((a) => a.ok).map((a) => a.model);
     const failedOver = attempts.filter((a) => !a.ok);
@@ -151,7 +151,12 @@ async function runTaskInner(db: Db, userId: string, taskId: string): Promise<Run
     return { status: result.status, poll: result.poll };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    await db.from("tasks").update({ status: "failed", error: message.slice(0, 1500), finished_at: new Date().toISOString() }).eq("id", taskId);
+    const chainAttempts = err && typeof err === "object" && "attempts" in err && Array.isArray((err as { attempts?: unknown }).attempts)
+      ? (err as { attempts: Attempt[] }).attempts : attempts;
+    await db.from("tasks").update({
+      status: "failed", error: message.slice(0, 1500), finished_at: new Date().toISOString(),
+      output: { ...task.output, fallbackLog: chainAttempts.filter((a) => !a.ok).slice(0, 12).map((a) => `${a.model}: ${a.error ?? "failed"}`) },
+    }).eq("id", taskId);
     if (task.kind === "video" && task.contentId) {
       const item = await loadContent(db, task.contentId);
       await db.from("content_items").update({ video: { ...(item.video as object), status: "failed", error: message.slice(0, 400) } }).eq("id", task.contentId);
@@ -442,7 +447,20 @@ async function video(db: Db, userId: string, project: Project, brand: Brand, tas
   if (typeof task.output.operation === "string") {
     const poll = await pollVideo(task.output.operation);
     if (!poll.done) return { status: "working", poll: true, output: task.output };
-    if (poll.error) throw new Error(poll.error);
+    if (poll.error) {
+      // A provider can accept a video job and fail later while rendering. In that case,
+      // skip the provider that owns the failed operation and start the next configured model.
+      const [failedProvider, failedModel] = task.output.operation.split("|");
+      const remaining = videoModel.filter((m) => !(m.provider === failedProvider && m.model === failedModel));
+      if (!remaining.length || typeof task.output.prompt !== "string") throw new Error(poll.error);
+      const restarted = await startVideoChain(remaining, { prompt: task.output.prompt, aspect: "9:16", seconds: 8 });
+      note(restarted.attempts);
+      const operation = restarted.value;
+      await db.from("content_items").update({
+        video: { ...(item.video as object), status: "generating", provider: restarted.used.provider, operation, prompt: task.output.prompt },
+      }).eq("id", item.id);
+      return { status: "working", poll: true, output: { ...task.output, operation, fallbackFrom: `${failedProvider}:${failedModel}` } };
+    }
     const url = poll.url ?? (await uploadBytes(db, userId, poll.bytes!, poll.mime ?? "video/mp4", "video"));
     await db.from("content_items").update({ video: { ...(item.video as object), status: "ready", url }, status: "in_progress" }).eq("id", item.id);
     return { status: "delivered", output: { ...task.output, url } };

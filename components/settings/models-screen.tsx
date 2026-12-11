@@ -26,6 +26,8 @@ interface Status {
   providers: Record<string, boolean>;
   referenceSources: string[];
 }
+interface OpenRouterFreeModel { id: string; name: string; modality: string }
+
 interface Draft {
   models: string[]; // [0] = primary, rest = fallbacks in order
   auto: boolean;
@@ -44,6 +46,8 @@ const SUGGEST: Record<"text" | "image" | "video", string[]> = {
     "openrouter:anthropic/claude-sonnet-4.5",
     "openrouter:openai/gpt-4.1",
     "openrouter:google/gemini-2.5-pro",
+    "openrouter:x-ai/grok-4.1-fast",
+    "openrouter:x-ai/grok-4.1-fast:free",
   ],
   image: [
     "google:gemini-2.5-flash-image",
@@ -59,6 +63,8 @@ export function ModelsScreen() {
   const [draft, setDraft] = useState<Record<string, Draft>>({});
   const [msg, setMsg] = useState<{ tone: "info" | "success" | "danger" | "warning"; text: string } | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
+  const [freeModels, setFreeModels] = useState<OpenRouterFreeModel[]>([]);
+  const [freeModelsError, setFreeModelsError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/status");
@@ -68,6 +74,14 @@ export function ModelsScreen() {
     setDraft(Object.fromEntries(d.agents.map((a) => [a.id, { models: [a.model, ...a.fallbacks], auto: a.autoFallback }])));
   }, []);
   useEffect(() => { void load(); }, [load]);
+
+  const loadFreeModels = useCallback(async () => {
+    setFreeModelsError(null);
+    const res = await fetch("/api/models/openrouter");
+    const data = await res.json() as { models?: OpenRouterFreeModel[]; error?: string };
+    if (!res.ok) { setFreeModelsError(data.error || "تعذّر تحميل الموديلات."); return; }
+    setFreeModels(data.models ?? []);
+  }, []);
 
   const edit = (id: string, fn: (d: Draft) => Draft) => setDraft((all) => ({ ...all, [id]: fn(all[id] ?? { models: [""], auto: true }) }));
 
@@ -108,7 +122,18 @@ export function ModelsScreen() {
         <Notice tone="warning" title="الموديلات الاحتياطية مش مفعّلة لسه">شغّل ملف <code>supabase/migrations/0007_agent_model_chain.sql</code> في Supabase SQL Editor مرة واحدة.</Notice>
       ) : null}
 
-      <ConnectionsPanel onChanged={() => void load()} />
+      <ConnectionsPanel onChanged={() => { void load(); void loadFreeModels(); }} />
+      <section className="rounded-2xl border border-line bg-panel p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-semibold text-white">موديلات OpenRouter المجانية</h3>
+            <p className="mt-1 text-[11px] text-white/45">حمّل القائمة المباشرة، وبعدها انسخ أي موديل إلى خانة الموظف. القائمة بتعرض الموديلات اللي سعر الإدخال والإخراج فيها صفر حسب بيانات OpenRouter.</p>
+          </div>
+          <Button variant="outline" onClick={() => void loadFreeModels()}>تحميل الموديلات المجانية</Button>
+        </div>
+        {freeModelsError ? <p className="mt-3 text-xs text-amber-300">{freeModelsError}</p> : null}
+        {freeModels.length ? <div className="mt-3 max-h-56 space-y-1 overflow-auto">{freeModels.map((m) => <button key={m.id} type="button" onClick={() => { void navigator.clipboard?.writeText(m.id); setMsg({ tone: "success", text: `تم نسخ ${m.id} — الصقه في خانة الموديل المطلوبة.` }); }} className="flex w-full items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-start hover:bg-white/5"><span className="min-w-0"><span className="block truncate text-xs text-white/85">{m.name}</span><span dir="ltr" className="block truncate font-mono text-[10px] text-white/40">{m.id}</span></span><span className="shrink-0 text-[10px] text-emerald-300">مجاني · نسخ</span></button>)}</div> : null}
+      </section>
 
       <div>
         <h3 className="text-sm font-semibold text-white">موديلات كل موظف</h3>
