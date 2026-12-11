@@ -22,7 +22,7 @@ export async function GET() {
       const payload = await response.json() as { data?: { id?: string; name?: string; pricing?: { prompt?: string; completion?: string }; architecture?: { modality?: string } }[] };
       const models = (payload.data ?? [])
         .filter((m) => m.id && Number(m.pricing?.prompt) === 0 && Number(m.pricing?.completion) === 0)
-        .map((m) => ({ id: `openrouter:${m.id}`, name: m.name || m.id, modality: m.architecture?.modality || "unknown" }))
+        .map((m) => ({ id: `openrouter:${m.id}`, name: m.name || m.id || "", modality: m.architecture?.modality || "unknown" }))
         .sort((a, b) => a.name.localeCompare(b.name));
       return NextResponse.json({ models });
     } catch {
