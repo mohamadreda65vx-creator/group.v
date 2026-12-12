@@ -131,8 +131,8 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(c, { rough: 1 }));
     r.rotation.x = -Math.PI / 2; r.position.set(x, 0.012, z); r.receiveShadow = true; scene.add(r);
   };
-  rug(15, 5.2, -3.5, -0.4, "#2f9e9a");
-  rug(7, 4.6, 8, 0.2, "#3b6fb8");
+  rug(16, 5.8, -3.5, -0.4, "#b9a58a");
+  rug(7.5, 5.0, 8, 0.2, "#9caa9b");
 
   /* walls + windows */
   const wall = mat("#e9eaee", { rough: 0.95 });
@@ -163,16 +163,21 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   }
 
   /* furniture */
-  const concrete = mat("#8d9196", { rough: 0.9 });
-  const concreteTop = mat("#a2a6ab", { rough: 0.85 });
-  const dark = mat("#252a33", { rough: 0.6 });
-  const orange = mat("#f97316", { rough: 0.45 });
+  const concrete = mat("#344253", { rough: 0.68 });
+  const concreteTop = mat("#d8c7ad", { rough: 0.58 });
+  const dark = mat("#263344", { rough: 0.52 });
+  const orange = mat("#c58b55", { rough: 0.5 });
+  const deskMetal = mat("#596878", { metal: 0.58, rough: 0.38 });
   const screens = {} as Record<AgentId, THREE.MeshStandardMaterial>;
 
   const makeDesk = (id: AgentId | null, x: number, z: number) => {
     const g = new THREE.Group();
-    g.add(box(2.7, 0.07, 1.0, concreteTop, 0, 0.78, 0));
-    g.add(box(2.5, 0.72, 0.9, concrete, 0, 0.36, 0));
+    /* light oak desktop on slim graphite legs: individual game-like workstations */
+    g.add(box(2.65, 0.09, 1.05, concreteTop, 0, 0.79, 0));
+    for (const lx of [-1.16, 1.16]) for (const lz of [-0.39, 0.39]) {
+      g.add(box(0.075, 0.75, 0.075, deskMetal, lx, 0.38, lz));
+    }
+    g.add(box(1.45, 0.055, 0.07, concrete, 0, 0.49, -0.36));
     const lap = new THREE.Group();
     lap.add(box(0.72, 0.03, 0.5, mat("#c9ccd2", { metal: 0.6, rough: 0.35 }), 0, 0.03, 0));
     const sm = new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: new THREE.Color(0x7dd3fc), emissiveIntensity: 0.1, roughness: 0.3 });
@@ -200,7 +205,10 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   };
   const makeChair = (x: number, z: number) => {
     const c = new THREE.Group();
-    c.add(box(0.62, 0.09, 0.62, dark, 0, 0.55, 0), box(0.6, 0.8, 0.09, dark, 0, 0.98, -0.3), cyl(0.04, 0.04, 0.5, mat("#444", { metal: 0.6 }), 0, 0.27, 0), cyl(0.3, 0.3, 0.03, mat("#333"), 0, 0.02, 0));
+    c.add(box(0.66, 0.13, 0.66, mat("#52677c", { rough: 0.88 }), 0, 0.55, 0),
+      box(0.66, 0.82, 0.13, mat("#40566d", { rough: 0.88 }), 0, 0.98, -0.29),
+      cyl(0.045, 0.045, 0.5, deskMetal, 0, 0.27, 0),
+      box(0.62, 0.045, 0.62, deskMetal, 0, 0.035, 0));
     c.position.set(x, 0, z);
     scene.add(c);
   };
@@ -392,9 +400,12 @@ export function buildPerson(look: AgentProfile["look"]): Person {
   group.scale.setScalar(PERSON_SCALE);
   const hip = new THREE.Group(); hip.position.y = STAND_HIP; group.add(hip);
 
-  hip.add(box(0.5, 0.64, 0.28, shirt, 0, 0.33, 0), box(0.52, 0.16, 0.3, pants, 0, 0.0, 0));
-  hip.add(box(0.07, 0.34, 0.02, accent, 0, 0.42, 0.145, false)); // tie / scarf accent
-  hip.add(cyl(0.06, 0.07, 0.1, skin, 0, 0.7, 0));
+  /* rounded stylized body, less blocky and closer to a modern life-sim character */
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.32, 5, 10), shirt);
+  torso.position.set(0, 0.34, 0); torso.castShadow = true; hip.add(torso);
+  hip.add(box(0.48, 0.15, 0.27, pants, 0, 0.02, 0));
+  hip.add(box(0.055, 0.3, 0.018, accent, 0, 0.43, 0.225, false));
+  hip.add(cyl(0.075, 0.075, 0.14, skin, 0, 0.68, 0));
 
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); hip.add(head);
   head.add(ball(0.2, skin, 0, 0, 0, 28));
@@ -419,9 +430,9 @@ export function buildPerson(look: AgentProfile["look"]): Person {
 
   const mkArm = (sx: number) => {
     const sh = new THREE.Group(); sh.position.set(sx * 0.33, 0.58, 0);
-    sh.add(box(0.14, 0.34, 0.14, shirt, 0, -0.17, 0));
+    sh.add(cyl(0.105, 0.09, 0.34, shirt, 0, -0.17, 0));
     const el = new THREE.Group(); el.position.y = -0.34; sh.add(el);
-    el.add(box(0.12, 0.3, 0.12, shirt, 0, -0.15, 0), ball(0.07, skin, 0, -0.33, 0, 10));
+    el.add(cyl(0.085, 0.075, 0.3, shirt, 0, -0.15, 0), ball(0.075, skin, 0, -0.33, 0, 14));
     hip.add(sh);
     return { sh, el };
   };
@@ -429,9 +440,9 @@ export function buildPerson(look: AgentProfile["look"]): Person {
 
   const mkLeg = (sx: number) => {
     const th = new THREE.Group(); th.position.set(sx * 0.13, -0.02, 0);
-    th.add(box(0.2, 0.48, 0.22, pants, 0, -0.24, 0));
+    th.add(cyl(0.105, 0.095, 0.48, pants, 0, -0.24, 0));
     const sn = new THREE.Group(); sn.position.y = -0.48; th.add(sn);
-    sn.add(box(0.17, 0.46, 0.19, pants, 0, -0.23, 0), box(0.2, 0.1, 0.32, shoe, 0, -0.5, 0.06));
+    sn.add(cyl(0.09, 0.08, 0.44, pants, 0, -0.22, 0), ball(0.11, shoe, 0, -0.48, 0.08, 14));
     hip.add(th);
     return { th, sn };
   };
