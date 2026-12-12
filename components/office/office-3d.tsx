@@ -271,8 +271,6 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
                       "max-w-[200px] truncate rounded-md border px-2 py-0.5 text-[10px] leading-4 shadow-md",
                       cap.tone === "work" && "border-emerald-500/40 bg-emerald-50 text-emerald-900",
                       cap.tone === "warn" && "border-rose-500/40 bg-rose-50 text-rose-900",
-                      cap.tone === "ok" && "border-emerald-500/30 bg-white/90 text-emerald-800",
-                      cap.tone === "idle" && "border-black/10 bg-white/90 text-slate-700",
                     )}>{cap.text}</span>
                   ) : null}
                   <span className="flex max-w-[150px] items-center gap-2 rounded-full border border-white/35 bg-slate-950/90 px-3 py-1.5 text-white shadow-xl backdrop-blur-md transition group-hover:bg-slate-900">
