@@ -9,6 +9,7 @@ import { BriefDialog } from "@/components/office/brief-dialog";
 import { ComposerStage } from "@/components/office/composer-stage";
 import { DeliveryRoom } from "@/components/office/delivery-room";
 import { Desk } from "@/components/office/desk";
+import dynamic from "next/dynamic";
 import { OfficeFloor } from "@/components/office/office-floor";
 import { useOffice, useRunner } from "@/components/office/use-office";
 import { Button, ButtonLink } from "@/components/ui/button";
@@ -32,7 +33,7 @@ function OfficeInner() {
   const [briefOpen, setBriefOpen] = useState(false);
   const [runnerOn, setRunnerOn] = useState(true);
   const [openAgent, setOpenAgent] = useState<AgentId | null>(null);
-  const [view, setView] = useState<"floor" | "cards">("floor");
+  const [view, setView] = useState<"3d" | "floor" | "cards">("3d");
   const [models, setModels] = useState<Record<string, string>>({});
   const [ready, setReady] = useState<Record<string, boolean>>({});
 
@@ -160,13 +161,16 @@ function OfficeInner() {
               <h2 className="text-sm font-semibold text-white/80">فريق الشغل</h2>
               <div className="flex items-center gap-3">
                 <div className="flex rounded-xl border border-line p-0.5 text-[11px]" role="tablist" aria-label="طريقة العرض">
-                  <button type="button" role="tab" aria-selected={view === "floor"} onClick={() => setView("floor")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "floor" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><Users className="h-3.5 w-3.5" /> المكتب</button>
+                  <button type="button" role="tab" aria-selected={view === "3d"} onClick={() => setView("3d")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "3d" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><Users className="h-3.5 w-3.5" /> مكتب 3D</button>
+                  <button type="button" role="tab" aria-selected={view === "floor"} onClick={() => setView("floor")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "floor" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><LayoutGrid className="h-3.5 w-3.5" /> مسقط 2D</button>
                   <button type="button" role="tab" aria-selected={view === "cards"} onClick={() => setView("cards")} className={`flex items-center gap-1 rounded-lg px-2.5 py-1 ${view === "cards" ? "bg-brand-500/20 text-brand-100" : "text-white/50"}`}><LayoutGrid className="h-3.5 w-3.5" /> كروت</button>
                 </div>
                 <Link href={`/projects/${project.id}`} className="inline-flex items-center gap-1.5 text-xs text-brand-300 hover:text-brand-200"><CalendarDays className="h-4 w-4" /> كالندر المحتوى</Link>
               </div>
             </div>
-            {view === "floor" ? (
+            {view === "3d" ? (
+              <Office3D tasks={tasks} models={models} onOpen={setOpenAgent} onUnsupported={() => setView("floor")} />
+            ) : view === "floor" ? (
               <OfficeFloor tasks={tasks} models={models} onOpen={setOpenAgent} />
             ) : (
               <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -206,6 +210,8 @@ function OfficeInner() {
     </div>
   );
 }
+
+const Office3D = dynamic(() => import("@/components/office/office-3d").then((m) => m.Office3D), { ssr: false, loading: () => <div className="grid min-h-[420px] place-items-center rounded-[24px] border border-line text-sm text-white/40">بيحمّل المكتب…</div> });
 
 export function OfficeScreen() {
   return (
