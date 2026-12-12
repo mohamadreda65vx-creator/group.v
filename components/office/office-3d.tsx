@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 const isDone = (t: Task) => t.status === "delivered" || t.status === "approved";
 const isWorking = (t: Task) => t.status === "working" || t.status === "needs_compose";
 
-const CAM_PERSP = { pos: new THREE.Vector3(0, 9.6, 16.4), target: new THREE.Vector3(0, 1.0, -1.9) };
-const CAM_TOP = { pos: new THREE.Vector3(0, 21.5, -1.1), target: new THREE.Vector3(0, 0, -1.5) };
+const CAM_PERSP = { pos: new THREE.Vector3(0, 3.2, 10.8), target: new THREE.Vector3(0, 1.15, 0) };
+const CAM_TOP = { pos: new THREE.Vector3(0, 31.5, -0.8), target: new THREE.Vector3(0, 0, -0.8) };
 
 function caption(note: string | null, mine: Task[]): { text: string; tone: "work" | "warn" | "ok" | "idle" } | null {
   if (note) return { text: note, tone: "idle" };
@@ -93,12 +93,15 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
     controls.target.copy(CAM_PERSP.target);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
-    controls.enablePan = false;
-    controls.minDistance = 7;
-    controls.maxDistance = 34;
-    controls.maxPolarAngle = 1.42;
-    controls.maxAzimuthAngle = 0.9;
-    controls.minAzimuthAngle = -0.9;
+    controls.enablePan = true;
+    controls.screenSpacePanning = true;
+    controls.panSpeed = 0.85;
+    controls.rotateSpeed = 0.72;
+    controls.zoomSpeed = 1.0;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 48;
+    controls.minPolarAngle = 0.12;
+    controls.maxPolarAngle = 1.56;
     controls.update();
 
     const resize = () => {
@@ -286,10 +289,10 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
       </div>
 
       <div className="absolute start-3 top-3 z-10 flex rounded-xl border border-black/10 bg-white/85 p-0.5 text-[11px] shadow backdrop-blur" role="tablist" aria-label="زاوية الكاميرا">
-        <button type="button" role="tab" aria-selected={camMode === "persp"} onClick={() => setCam("persp")} className={cn("rounded-lg px-3 py-1", camMode === "persp" ? "bg-slate-900 text-white" : "text-slate-600")}>منظور</button>
+        <button type="button" role="tab" aria-selected={camMode === "persp"} onClick={() => setCam("persp")} className={cn("rounded-lg px-3 py-1", camMode === "persp" ? "bg-slate-900 text-white" : "text-slate-600")}>قريب</button>
         <button type="button" role="tab" aria-selected={camMode === "top"} onClick={() => setCam("top")} className={cn("rounded-lg px-3 py-1", camMode === "top" ? "bg-slate-900 text-white" : "text-slate-600")}>من فوق</button>
       </div>
-      <p className="pointer-events-none absolute bottom-2 end-3 z-10 text-[10px] text-slate-500/80">اسحب للدوران · عجلة الماوس للتكبير · اضغط على موظف لفتح ملفه</p>
+      <p className="pointer-events-none absolute bottom-2 end-3 z-10 text-[10px] text-slate-500/80">اسحب بالزر الأيسر للدوران · الأيمن للتحريك · العجلة للتقريب والإبعاد · اضغط موظف لفتح ملفه</p>
       {!ready ? <div className="absolute inset-0 grid place-items-center text-sm text-slate-500">بيحمّل المكتب…</div> : null}
     </div>
   );
