@@ -266,7 +266,7 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
                   title={models[a.id] ?? a.defaultModel}
                   className="group flex max-w-[210px] flex-col items-center gap-1 outline-offset-2"
                 >
-                  {cap ? (
+                  {cap && (cap.tone === "work" || cap.tone === "warn") ? (
                     <span className={cn(
                       "max-w-[200px] truncate rounded-md border px-2 py-0.5 text-[10px] leading-4 shadow-md",
                       cap.tone === "work" && "border-emerald-500/40 bg-emerald-50 text-emerald-900",
@@ -275,11 +275,13 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
                       cap.tone === "idle" && "border-black/10 bg-white/90 text-slate-700",
                     )}>{cap.text}</span>
                   ) : null}
-                  <span className="flex items-center gap-1.5 rounded-lg bg-[#16181d]/90 px-2.5 py-1 text-white shadow-lg ring-1 ring-white/10 transition group-hover:bg-[#16181d]">
-                    <span className={cn("h-2 w-2 rounded-full", mine.some(isWorking) ? "led-working bg-emerald-400" : failed ? "bg-rose-400" : mine.some((x) => x.status === "queued") ? "bg-amber-400" : "bg-white/30")} />
-                    <b className="text-[11px] font-semibold">{a.nameAr}</b>
-                    <span className="text-[9px] text-white/60">{a.roleAr}</span>
-                    {usedFallback(mine) ? <Zap className="h-3 w-3 text-amber-300" aria-label="اشتغل بموديل احتياطي" /> : null}
+                  <span className="flex max-w-[150px] items-center gap-2 rounded-full border border-white/35 bg-slate-950/90 px-3 py-1.5 text-white shadow-xl backdrop-blur-md transition group-hover:bg-slate-900">
+                    <span className={cn("h-2 w-2 shrink-0 rounded-full ring-2 ring-white/15", mine.some(isWorking) ? "led-working bg-emerald-400" : failed ? "bg-rose-400" : mine.some((x) => x.status === "queued") ? "bg-amber-400" : "bg-slate-400")} />
+                    <span className="flex min-w-0 flex-col items-start leading-tight">
+                      <b className="truncate text-[11px] font-bold">{a.nameAr}</b>
+                      <span className="max-w-[112px] truncate text-[8px] text-white/65">{a.roleAr}</span>
+                    </span>
+                    {usedFallback(mine) ? <Zap className="h-3 w-3 shrink-0 text-amber-300" aria-label="اشتغل بموديل احتياطي" /> : null}
                   </span>
                 </button>
               </div>
