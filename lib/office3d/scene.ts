@@ -272,6 +272,99 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   shelf.position.set(-12.2 + 1.3, 0, -8.6);
   scene.add(shelf);
 
+
+  /* ───────── shared spaces: meeting room, reception and lounge ───────── */
+  const sharedWood = mat("#79533b", { rough: 0.62 });
+  const sharedTop = mat("#d8c4a5", { rough: 0.48 });
+  const upholstery = mat("#334155", { rough: 0.88 });
+  const accentSeat = mat("#0f766e", { rough: 0.82 });
+  const metalLeg = mat("#64748b", { metal: 0.72, rough: 0.35 });
+
+  const sign = (label: string, x: number, y: number, z: number, width = 2.5) => {
+    const tex = canvasTexture(512, 128, (g) => {
+      g.fillStyle = "#172033"; g.fillRect(0, 0, 512, 128);
+      g.fillStyle = "#f8fafc"; g.font = "bold 48px sans-serif"; g.textAlign = "center";
+      g.fillText(label, 256, 82);
+    });
+    if (tex) {
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(width, width * 0.25), new THREE.MeshBasicMaterial({ map: tex }));
+      p.position.set(x, y, z); scene.add(p);
+    }
+  };
+
+  /* meeting room in the front-left zone */
+  const meeting = new THREE.Group();
+  meeting.add(box(4.4, 0.14, 1.8, sharedTop, 0, 0.82, 0));
+  for (const x of [-1.8, 1.8]) for (const z of [-0.62, 0.62]) {
+    meeting.add(box(0.09, 0.78, 0.09, metalLeg, x, 0.39, z));
+  }
+  meeting.position.set(-7.1, 0, 3.8);
+  scene.add(meeting);
+  const meetingChair = (x: number, z: number, yaw = 0) => {
+    const c = new THREE.Group();
+    c.add(box(0.72, 0.12, 0.68, upholstery, 0, 0.58, 0),
+      box(0.72, 0.86, 0.12, upholstery, 0, 1.02, -0.28),
+      cyl(0.045, 0.045, 0.5, metalLeg, 0, 0.28, 0),
+      box(0.56, 0.05, 0.5, metalLeg, 0, 0.04, 0));
+    c.position.set(x, 0, z); c.rotation.y = yaw; scene.add(c);
+  };
+  meetingChair(-9.85, 3.8, Math.PI / 2);
+  meetingChair(-4.35, 3.8, -Math.PI / 2);
+  meetingChair(-7.1, 2.25);
+  meetingChair(-7.1, 5.35, Math.PI);
+  meeting.add(box(0.72, 0.035, 0.46, dark, -0.8, 0.92, -0.12),
+    box(0.72, 0.035, 0.46, dark, 0.8, 0.92, 0.12));
+  meeting.add(cyl(0.12, 0.12, 0.025, mat("#f8fafc"), 0, 0.91, 0.48));
+  sign("MEETING ROOM", -7.1, 2.35, 2.78, 3.1);
+  /* low glass edge visually separates the meeting space without blocking the camera */
+  for (const x of [-10.2, -4.0]) {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.25, 2.4), glass());
+    pane.position.set(x, 0.62, 4.1); scene.add(pane);
+  }
+  const backPane = new THREE.Mesh(new THREE.BoxGeometry(5.9, 1.25, 0.06), glass());
+  backPane.position.set(-7.1, 0.62, 5.25); scene.add(backPane);
+
+  /* reception desk at the front-center */
+  const reception = new THREE.Group();
+  reception.add(box(3.4, 1.08, 0.95, mat("#263548", { rough: 0.5 }), 0, 0.54, 0),
+    box(3.5, 0.09, 1.02, sharedTop, 0, 1.12, 0),
+    box(2.7, 0.045, 0.035, mat("#14b8a6", { emissive: "#14b8a6", ei: 0.35 }), 0, 0.58, 0.49));
+  reception.position.set(-0.1, 0, 4.55); scene.add(reception);
+  reception.add(box(0.62, 0.035, 0.42, dark, 0.65, 1.19, -0.08));
+  reception.add(box(0.12, 0.42, 0.08, mat("#111827"), 0.65, 1.42, -0.08));
+  sign("RECEPTION", -0.1, 2.05, 5.08, 2.7);
+  const receptionPlant = cyl(0.18, 0.16, 0.3, mat("#e7e5e4"), -1.25, 1.25, 0);
+  reception.add(receptionPlant);
+  reception.add(ball(0.22, mat("#3f9d55"), -1.25, 1.55, 0));
+
+  /* lounge / break area in the front-right zone */
+  const lounge = new THREE.Group();
+  lounge.add(box(3.5, 0.62, 0.92, upholstery, 0, 0.48, 0),
+    box(3.5, 0.72, 0.2, upholstery, 0, 0.88, -0.36),
+    box(0.22, 0.82, 0.98, accentSeat, -1.64, 0.58, 0),
+    box(0.22, 0.82, 0.98, accentSeat, 1.64, 0.58, 0));
+  lounge.position.set(7.4, 0, 4.45); scene.add(lounge);
+  const loungeChair = (x: number, z: number, yaw: number) => {
+    const c = new THREE.Group();
+    c.add(box(0.95, 0.5, 0.88, accentSeat, 0, 0.42, 0),
+      box(0.95, 0.72, 0.18, accentSeat, 0, 0.78, -0.34),
+      box(0.16, 0.62, 0.88, accentSeat, -0.4, 0.58, 0),
+      box(0.16, 0.62, 0.88, accentSeat, 0.4, 0.58, 0));
+    c.position.set(x, 0, z); c.rotation.y = yaw; scene.add(c);
+  };
+  loungeChair(5.1, 2.5, 0);
+  const coffeeTable = new THREE.Group();
+  coffeeTable.add(box(1.5, 0.08, 0.8, sharedTop, 0, 0.48, 0),
+    cyl(0.045, 0.045, 0.45, metalLeg, -0.55, 0.23, -0.25),
+    cyl(0.045, 0.045, 0.45, metalLeg, 0.55, 0.23, 0.25));
+  coffeeTable.position.set(7.3, 0, 2.8); scene.add(coffeeTable);
+  coffeeTable.add(cyl(0.09, 0.09, 0.025, mat("#f8fafc"), -0.28, 0.54, 0));
+  coffeeTable.add(cyl(0.09, 0.09, 0.025, mat("#0f766e"), 0.12, 0.54, 0));
+  sign("BREAK AREA", 7.4, 2.0, 5.05, 2.6);
+  /* soft divider between the lounge and the main work floor */
+  const divider = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.1, 2.8), glass());
+  divider.position.set(10.0, 0.55, 4.35); scene.add(divider);
+
   return { screens, papers, lamps };
 }
 
