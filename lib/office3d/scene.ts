@@ -131,8 +131,10 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     const r = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mat(c, { rough: 1 }));
     r.rotation.x = -Math.PI / 2; r.position.set(x, 0.012, z); r.receiveShadow = true; scene.add(r);
   };
-  rug(16, 5.8, -3.5, -0.4, "#b9a58a");
-  rug(7.5, 5.0, 8, 0.2, "#9caa9b");
+  /* coloured carpet bays under the employee workstation rows, as in the reference simulation */
+  rug(19.5, 4.9, 0, -2.85, "#8bb8bd");
+  rug(19.5, 4.9, 0, 2.05, "#6f9eae");
+  rug(7.5, 5.0, 8, 0.2, "#c4b17f");
 
   /* walls + windows */
   const wall = mat("#e9eaee", { rough: 0.95 });
@@ -172,34 +174,42 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
 
   const makeDesk = (id: AgentId | null, x: number, z: number) => {
     const g = new THREE.Group();
-    /* light oak desktop on slim graphite legs: individual game-like workstations */
-    g.add(box(2.65, 0.09, 1.05, concreteTop, 0, 0.79, 0));
-    for (const lx of [-1.16, 1.16]) for (const lz of [-0.39, 0.39]) {
-      g.add(box(0.075, 0.75, 0.075, deskMetal, lx, 0.38, lz));
+    /* Reference-video workstation: compact grey cubicle desk, pale top and raised privacy panels. */
+    const panel = mat("#858b91", { rough: 0.88 });
+    const panelEdge = mat("#68727d", { rough: 0.72 });
+    const top = mat("#e4e5e2", { rough: 0.72 });
+    g.add(box(2.75, 0.12, 1.18, top, 0, 0.94, 0));
+    /* solid modest-height front modesty panel, visible from the aisle */
+    g.add(box(2.66, 0.82, 0.12, panel, 0, 0.48, 0.52));
+    g.add(box(0.12, 1.05, 1.12, panel, -1.32, 0.54, -0.02));
+    g.add(box(0.12, 1.05, 1.12, panel, 1.32, 0.54, -0.02));
+    g.add(box(2.72, 0.045, 0.045, panelEdge, 0, 1.02, 0.58));
+    for (const lx of [-1.15, 1.15]) for (const lz of [-0.42, 0.42]) {
+      g.add(box(0.065, 0.82, 0.065, deskMetal, lx, 0.42, lz));
     }
-    g.add(box(1.45, 0.055, 0.07, concrete, 0, 0.49, -0.36));
-    const lap = new THREE.Group();
-    lap.add(box(0.72, 0.03, 0.5, mat("#c9ccd2", { metal: 0.6, rough: 0.35 }), 0, 0.03, 0));
-    const sm = new THREE.MeshStandardMaterial({ color: 0x0b1220, emissive: new THREE.Color(0x7dd3fc), emissiveIntensity: 0.1, roughness: 0.3 });
-    const lid = mat("#b9bcc3", { metal: 0.6, rough: 0.35 });
-    const screen = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.32, 0.02), [lid, lid, lid, lid, lid, sm]);
-    screen.position.set(0, 0.2, -0.22); screen.castShadow = true;
-    screen.rotation.x = -0.32;
-    lap.add(screen);
-    lap.position.set(0, 0.815, -0.05);
-    g.add(lap);
+    /* compact desktop monitor */
+    const monitor = new THREE.Group();
+    monitor.add(box(0.72, 0.48, 0.055, dark, 0, 0.31, -0.32));
+    const sm = new THREE.MeshStandardMaterial({ color: 0x101b2a, emissive: new THREE.Color(0x79c7e8), emissiveIntensity: 0.12, roughness: 0.3 });
+    monitor.add(box(0.65, 0.39, 0.012, sm, 0, 0.32, -0.285));
+    monitor.add(box(0.055, 0.2, 0.055, deskMetal, 0, 0.09, -0.32));
+    monitor.add(box(0.34, 0.035, 0.2, deskMetal, 0, -0.015, -0.32));
+    monitor.position.set(0, 1.0, 0);
+    g.add(monitor);
     if (id) screens[id] = sm;
-    /* orange desk lamp */
+    /* signature orange articulated lamp from the reference */
     const lampG = new THREE.Group();
     lampG.add(cyl(0.12, 0.14, 0.04, orange, 0, 0.02, 0));
-    const a1 = cyl(0.015, 0.015, 0.6, orange, 0.1, 0.32, 0); a1.rotation.z = -0.35; lampG.add(a1);
-    const a2 = cyl(0.015, 0.015, 0.6, orange, 0.24, 0.68, 0); a2.rotation.z = 0.5; lampG.add(a2);
-    const head = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.2, 16, 1, true), orange); head.position.set(0.05, 0.92, 0); head.rotation.z = 2.1; head.castShadow = true; lampG.add(head);
-    lampG.position.set(-1.0, 0.815, -0.15);
+    const a1 = cyl(0.018, 0.018, 0.56, orange, 0.1, 0.31, 0); a1.rotation.z = -0.35; lampG.add(a1);
+    const a2 = cyl(0.018, 0.018, 0.52, orange, 0.23, 0.65, 0); a2.rotation.z = 0.5; lampG.add(a2);
+    const head = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.2, 12, 1, true), orange);
+    head.position.set(0.05, 0.91, 0); head.rotation.z = 2.1; head.castShadow = true; lampG.add(head);
+    lampG.position.set(-0.94, 0.99, -0.12);
     g.add(lampG);
-    /* plant */
-    g.add(cyl(0.11, 0.09, 0.2, mat("#f1f1ee"), 1.05, 0.915, 0.1));
-    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.17, 0), mat("#3f9d55", { rough: 0.9 })); leaf.position.set(1.05, 1.1, 0.1); leaf.castShadow = true; g.add(leaf);
+    /* small low-poly desk plant */
+    g.add(cyl(0.095, 0.08, 0.18, mat("#eeeae2"), 1.02, 1.08, 0.1));
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), mat("#3f9d55", { rough: 0.9 }));
+    leaf.position.set(1.02, 1.28, 0.1); leaf.castShadow = true; g.add(leaf);
     g.position.set(x, 0, z);
     scene.add(g);
   };
