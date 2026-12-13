@@ -5,7 +5,7 @@ import type { AgentId, AgentProfile } from "@/lib/agency/types";
 /* ───────────────────────── layout ─────────────────────────
  * x → right, z → towards the camera, y → up. Everybody faces +z (the camera), like in the reference video.
  */
-export const ROOM = { w: 25, d: 18 };
+export const ROOM = { w: 28, d: 30 };
 const FRONT = 6; // the floor stops here (towards the camera) so there is no empty space in front
 const FLOOR_D = ROOM.d / 2 + FRONT;
 const FLOOR_CZ = (FRONT - ROOM.d / 2) / 2;
@@ -135,6 +135,9 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   rug(20.2, 5.15, 0, -2.85, "#8ebfc0");
   rug(20.2, 5.15, 0, 2.05, "#5d9cab");
   rug(7.5, 5.0, 8, 0.2, "#c4b17f");
+  /* extended open-plan workstation wing */
+  rug(20.2, 2.7, 0, -9.8, "#8ebfc0");
+  rug(20.2, 2.7, 0, -12.7, "#5d9cab");
 
   /* walls + windows */
   const wall = mat("#e9eaee", { rough: 0.95 });
@@ -267,6 +270,13 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     const s = SEATS[a.id];
     if (a.id !== "manager") makeDesk(a.id, s.desk[0], s.desk[1]);
     makeChair(s.chair[0], s.chair[1]);
+  }
+  /* Six additional fully furnished cubicles make the office a larger shared workspace. */
+  for (const z of [-9.8, -12.7]) {
+    for (const x of [-6, 0, 6]) {
+      makeDesk(null, x, z);
+      makeChair(x, z - 1.1);
+    }
   }
   /* glass dividers between neighbours */
   for (const [dx, dz] of [[-6, -2.6], [0, -2.6], [6, -2.6], [-6, 1.8], [0, 1.8]] as [number, number][]) {
