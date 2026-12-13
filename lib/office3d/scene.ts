@@ -614,3 +614,42 @@ export class Choreo {
     a.walkAmt = lerp(a.walkAmt, moving ? 1 : 0, dt * 8);
     if (moving) a.phase += dt * 8.5;
     a.typePhase += dt;
+
+    /* pose */
+    const p = a.person, s = a.sit, w = a.walkAmt * (1 - s);
+    const swing = Math.sin(a.phase) * 0.75 * w;
+    p.group.position.set(a.x, 0, a.z);
+    p.group.rotation.y = a.yaw;
+    p.hip.position.y = lerp(STAND_HIP, SIT_HIP, s) + Math.abs(Math.sin(a.phase)) * 0.035 * w;
+    p.thighL.rotation.x = swing * (1 - s) + -Math.PI / 2 * s;
+    p.thighR.rotation.x = -swing * (1 - s) + -Math.PI / 2 * s;
+    p.shinL.rotation.x = Math.max(0, -swing) * 0.9 * (1 - s) + (Math.PI / 2) * s;
+    p.shinR.rotation.x = Math.max(0, swing) * 0.9 * (1 - s) + (Math.PI / 2) * s;
+
+    const typing = s > 0.5 && isWorking;
+    const tw = Math.sin(t * 13 + a.typePhase) * 0.07, tw2 = Math.sin(t * 11 + 1.7 + a.typePhase) * 0.07;
+    const c = a.carry;
+    const upL = lerp(lerp(-swing * 0.85, -0.62 + (typing ? tw : 0), s), -1.15, c);
+    const upR = lerp(lerp(swing * 0.85, -0.62 + (typing ? tw2 : 0), s), -1.15, c);
+    const elb = lerp(lerp(-0.25, -0.95, s), -0.45, c);
+    p.armL.rotation.x = lerp(p.armL.rotation.x, upL, 0.4); p.armR.rotation.x = lerp(p.armR.rotation.x, upR, 0.4);
+    p.elbowL.rotation.x = lerp(p.elbowL.rotation.x, elb + (typing ? tw2 : 0), 0.4); p.elbowR.rotation.x = lerp(p.elbowR.rotation.x, elb + (typing ? tw : 0), 0.4);
+    p.papers.visible = c > 0.5;
+
+    p.head.rotation.x = lerp(p.head.rotation.x, typing ? 0.2 : 0, 0.1);
+    p.head.rotation.y = s > 0.5 && !isWorking ? Math.sin(t * 0.6 + a.typePhase) * 0.35 : lerp(p.head.rotation.y, 0, 0.1);
+
+    if (screen) screen.emissiveIntensity = lerp(screen.emissiveIntensity, isWorking ? 1.1 : 0.12, 0.08);
+  }
+}
+
+/** Free everything that was created for the scene. */
+export function disposeScene(scene: THREE.Scene) {
+  scene.traverse((o) => {
+    const m = o as THREE.Mesh;
+    if (m.geometry) m.geometry.dispose();
+    const mm = m.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(mm)) mm.forEach((x) => x.dispose()); else mm?.dispose();
+  });
+  mats.clear();
+}
