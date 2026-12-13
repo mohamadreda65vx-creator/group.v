@@ -103,7 +103,7 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
 
   /* light */
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b79a, 1.05));
-  const sun = new THREE.DirectionalLight(0xfff0d8, 2.1);
+  const sun = new THREE.DirectionalLight(0xfff3df, 2.35);
   sun.position.set(8, 16, 12);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);
@@ -168,19 +168,19 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   const concrete = mat("#344253", { rough: 0.68 });
   const concreteTop = mat("#d8c7ad", { rough: 0.58 });
   const dark = mat("#263344", { rough: 0.52 });
-  const orange = mat("#c58b55", { rough: 0.5 });
+  const orange = mat("#f08a32", { rough: 0.46, metal: 0.08 });
   const deskMetal = mat("#596878", { metal: 0.58, rough: 0.38 });
   const screens = {} as Record<AgentId, THREE.MeshStandardMaterial>;
 
   const makeDesk = (id: AgentId | null, x: number, z: number) => {
     const g = new THREE.Group();
     /* Reference-video workstation: compact grey cubicle desk, pale top and raised privacy panels. */
-    const panel = mat("#858b91", { rough: 0.88 });
+    const panel = mat("#92989d", { rough: 0.88 });
     const panelEdge = mat("#68727d", { rough: 0.72 });
-    const top = mat("#e4e5e2", { rough: 0.72 });
+    const top = mat("#e9e4d9", { rough: 0.72 });
     g.add(box(2.75, 0.12, 1.18, top, 0, 0.94, 0));
     /* solid modest-height front modesty panel, visible from the aisle */
-    g.add(box(2.66, 0.82, 0.12, panel, 0, 0.48, 0.52));
+    g.add(box(2.66, 0.46, 0.12, panel, 0, 0.27, 0.52));
     g.add(box(0.12, 1.05, 1.12, panel, -1.32, 0.54, -0.02));
     g.add(box(0.12, 1.05, 1.12, panel, 1.32, 0.54, -0.02));
     g.add(box(2.72, 0.045, 0.045, panelEdge, 0, 1.02, 0.58));
@@ -225,7 +225,7 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   };
   const makeChair = (x: number, z: number) => {
     const c = new THREE.Group();
-    const upholstery = mat("#52677c", { rough: 0.88 });
+    const upholstery = mat("#3e596f", { rough: 0.88 });
     const darkUpholstery = mat("#40566d", { rough: 0.88 });
     c.add(
       box(0.68, 0.14, 0.68, upholstery, 0, 0.57, 0),
@@ -422,7 +422,7 @@ export interface Person {
 }
 const STAND_HIP = 0.96;
 const SIT_HIP = 0.69;
-const PERSON_SCALE = 0.9;
+const PERSON_SCALE = 1.02;
 
 export function buildPerson(look: AgentProfile["look"]): Person {
   const skin = mat(look.skin, { rough: 0.75 });
@@ -437,7 +437,7 @@ export function buildPerson(look: AgentProfile["look"]): Person {
   const hip = new THREE.Group(); hip.position.y = STAND_HIP; group.add(hip);
 
   /* rounded stylized body, less blocky and closer to a modern life-sim character */
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.34, 6, 12), shirt);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.255, 0.39, 7, 14), shirt);
   torso.position.set(0, 0.34, 0); torso.castShadow = true; hip.add(torso);
   // Shoulder shape, jacket/shirt placket and collar break up the single-piece silhouette.
   hip.add(ball(0.16, shirt, -0.22, 0.53, 0, 14), ball(0.16, shirt, 0.22, 0.53, 0, 14));
@@ -448,11 +448,11 @@ export function buildPerson(look: AgentProfile["look"]): Person {
     box(0.13, 0.09, 0.035, mat("#e8e5dc"), 0.075, 0.57, 0.19, false));
 
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); hip.add(head);
-  const faceShape = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), skin);
+  const faceShape = new THREE.Mesh(new THREE.SphereGeometry(0.225, 32, 24), skin);
   faceShape.scale.set(0.91, 1.08, 0.9); faceShape.castShadow = true; head.add(faceShape);
   // Ears, nose, whites of the eyes and brows give the low-poly faces readable human features.
-  head.add(ball(0.045, skin, -0.19, -0.005, 0, 12), ball(0.045, skin, 0.19, -0.005, 0, 12));
-  head.add(ball(0.035, skin, 0, -0.025, 0.185, 12));
+  head.add(ball(0.05, skin, -0.215, -0.005, 0, 14), ball(0.05, skin, 0.215, -0.005, 0, 14));
+  head.add(ball(0.043, skin, 0, -0.025, 0.205, 14));
   const eyeWhite = mat("#f4eee4", { rough: 0.65 });
   const eyeDark = mat("#20252b", { rough: 0.4 });
   for (const ex of [-0.075, 0.075]) {
@@ -460,7 +460,7 @@ export function buildPerson(look: AgentProfile["look"]): Person {
     head.add(ball(0.018, eyeDark, ex, 0.032, 0.195, 10));
     head.add(box(0.065, 0.014, 0.025, hairM, ex, 0.092, 0.17, false));
   }
-  head.add(box(0.07, 0.018, 0.018, mat("#8e5147"), 0, -0.105, 0.18, false));
+  head.add(box(0.085, 0.022, 0.02, mat("#8e5147"), 0, -0.12, 0.195, false));
 
   const cap = () => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.215, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); c.position.set(0, 0.015, -0.01); c.castShadow = true; return c; };
   switch (look.hairStyle) {
@@ -598,42 +598,3 @@ export class Choreo {
     a.walkAmt = lerp(a.walkAmt, moving ? 1 : 0, dt * 8);
     if (moving) a.phase += dt * 8.5;
     a.typePhase += dt;
-
-    /* pose */
-    const p = a.person, s = a.sit, w = a.walkAmt * (1 - s);
-    const swing = Math.sin(a.phase) * 0.75 * w;
-    p.group.position.set(a.x, 0, a.z);
-    p.group.rotation.y = a.yaw;
-    p.hip.position.y = lerp(STAND_HIP, SIT_HIP, s) + Math.abs(Math.sin(a.phase)) * 0.035 * w;
-    p.thighL.rotation.x = swing * (1 - s) + -Math.PI / 2 * s;
-    p.thighR.rotation.x = -swing * (1 - s) + -Math.PI / 2 * s;
-    p.shinL.rotation.x = Math.max(0, -swing) * 0.9 * (1 - s) + (Math.PI / 2) * s;
-    p.shinR.rotation.x = Math.max(0, swing) * 0.9 * (1 - s) + (Math.PI / 2) * s;
-
-    const typing = s > 0.5 && isWorking;
-    const tw = Math.sin(t * 13 + a.typePhase) * 0.07, tw2 = Math.sin(t * 11 + 1.7 + a.typePhase) * 0.07;
-    const c = a.carry;
-    const upL = lerp(lerp(-swing * 0.85, -0.62 + (typing ? tw : 0), s), -1.15, c);
-    const upR = lerp(lerp(swing * 0.85, -0.62 + (typing ? tw2 : 0), s), -1.15, c);
-    const elb = lerp(lerp(-0.25, -0.95, s), -0.45, c);
-    p.armL.rotation.x = lerp(p.armL.rotation.x, upL, 0.4); p.armR.rotation.x = lerp(p.armR.rotation.x, upR, 0.4);
-    p.elbowL.rotation.x = lerp(p.elbowL.rotation.x, elb + (typing ? tw2 : 0), 0.4); p.elbowR.rotation.x = lerp(p.elbowR.rotation.x, elb + (typing ? tw : 0), 0.4);
-    p.papers.visible = c > 0.5;
-
-    p.head.rotation.x = lerp(p.head.rotation.x, typing ? 0.2 : 0, 0.1);
-    p.head.rotation.y = s > 0.5 && !isWorking ? Math.sin(t * 0.6 + a.typePhase) * 0.35 : lerp(p.head.rotation.y, 0, 0.1);
-
-    if (screen) screen.emissiveIntensity = lerp(screen.emissiveIntensity, isWorking ? 1.1 : 0.12, 0.08);
-  }
-}
-
-/** Free everything that was created for the scene. */
-export function disposeScene(scene: THREE.Scene) {
-  scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (m.geometry) m.geometry.dispose();
-    const mm = m.material as THREE.Material | THREE.Material[] | undefined;
-    if (Array.isArray(mm)) mm.forEach((x) => x.dispose()); else mm?.dispose();
-  });
-  mats.clear();
-}
