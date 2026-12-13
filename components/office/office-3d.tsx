@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 const isDone = (t: Task) => t.status === "delivered" || t.status === "approved";
 const isWorking = (t: Task) => t.status === "working" || t.status === "needs_compose";
 
-const CAM_PERSP = { pos: new THREE.Vector3(0, 11.8, 19.5), target: new THREE.Vector3(0, 0.9, -0.2) };
-const CAM_TOP = { pos: new THREE.Vector3(0, 31.5, -0.8), target: new THREE.Vector3(0, 0, -0.8) };
+const CAM_PERSP = { pos: new THREE.Vector3(17, 24, 29), target: new THREE.Vector3(0, 0.85, -0.4) };
+const CAM_TOP = { pos: new THREE.Vector3(0, 36, -0.4), target: new THREE.Vector3(0, 0, -0.4) };
 
 function caption(note: string | null, mine: Task[]): { text: string; tone: "work" | "warn" | "ok" | "idle" } | null {
   if (note) return { text: note, tone: "idle" };
