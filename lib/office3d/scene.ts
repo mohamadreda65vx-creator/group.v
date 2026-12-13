@@ -98,8 +98,8 @@ export interface OfficeParts {
 }
 
 export function buildOffice(scene: THREE.Scene): OfficeParts {
-  scene.background = new THREE.Color(0xdbe7f5);
-  scene.fog = new THREE.Fog(0xdbe7f5, 38, 70);
+  scene.background = new THREE.Color(0xe6edf3);
+  scene.fog = new THREE.Fog(0xe6edf3, 46, 82);
 
   /* light */
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc9b79a, 1.05));
@@ -132,8 +132,8 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     r.rotation.x = -Math.PI / 2; r.position.set(x, 0.012, z); r.receiveShadow = true; scene.add(r);
   };
   /* coloured carpet bays under the employee workstation rows, as in the reference simulation */
-  rug(19.5, 4.9, 0, -2.85, "#8bb8bd");
-  rug(19.5, 4.9, 0, 2.05, "#6f9eae");
+  rug(20.2, 5.15, 0, -2.85, "#8ebfc0");
+  rug(20.2, 5.15, 0, 2.05, "#5d9cab");
   rug(7.5, 5.0, 8, 0.2, "#c4b17f");
 
   /* walls + windows */
@@ -160,7 +160,7 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   const lamps: THREE.Light[] = [];
   for (const [lx, lz] of [[-8, -1], [-2.5, -1], [3, -1], [8.5, -1], [-6, 3.5], [0, 3.5], [6, 3.5]] as [number, number][]) {
     scene.add(cyl(0.015, 0.015, 3.2, mat("#222"), lx, 6.4, lz));
-    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mat("#f4f4f2", { rough: 0.4, emissive: "#fff2cc", ei: 0.55 }));
+    const shade = new THREE.Mesh(new THREE.SphereGeometry(0.45, 20, 14, 0, Math.PI * 2, 0, Math.PI * 0.62), mat("#fff8e8", { rough: 0.4, emissive: "#fff2cc", ei: 0.75 }));
     shade.position.set(lx, 4.7, lz); scene.add(shade);
   }
 
@@ -220,6 +220,21 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     g.add(cyl(0.095, 0.08, 0.18, mat("#eeeae2"), 1.02, 1.08, 0.1));
     const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(0.15, 0), mat("#3f9d55", { rough: 0.9 }));
     leaf.position.set(1.02, 1.28, 0.1); leaf.castShadow = true; g.add(leaf);
+    // A visible desk identity plate and small paper stack make every cubicle feel occupied.
+    const agent = id ? AGENTS.find((a) => a.id === id) : undefined;
+    if (agent) {
+      const nameTex = canvasTexture(256, 64, (ctx) => {
+        ctx.fillStyle = "#263344"; ctx.fillRect(0, 0, 256, 64);
+        ctx.fillStyle = "#ffffff"; ctx.font = "bold 25px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText(agent.nameAr, 128, 42);
+      });
+      if (nameTex) {
+        const namePlate = new THREE.Mesh(new THREE.PlaneGeometry(1.05, 0.26), new THREE.MeshBasicMaterial({ map: nameTex }));
+        namePlate.position.set(0, 0.28, 0.59); g.add(namePlate);
+      }
+    }
+    g.add(box(0.42, 0.025, 0.3, mat("#f8fafc"), -0.48, 1.015, 0.33, false));
+    g.add(box(0.42, 0.025, 0.3, mat("#e5e7eb"), -0.45, 1.04, 0.31, false));
     g.position.set(x, 0, z);
     scene.add(g);
   };
@@ -455,10 +470,11 @@ export function buildPerson(look: AgentProfile["look"]): Person {
   head.add(ball(0.043, skin, 0, -0.025, 0.205, 14));
   const eyeWhite = mat("#f4eee4", { rough: 0.65 });
   const eyeDark = mat("#20252b", { rough: 0.4 });
-  for (const ex of [-0.075, 0.075]) {
-    head.add(ball(0.034, eyeWhite, ex, 0.035, 0.166, 12));
-    head.add(ball(0.018, eyeDark, ex, 0.032, 0.195, 10));
-    head.add(box(0.065, 0.014, 0.025, hairM, ex, 0.092, 0.17, false));
+  for (const ex of [-0.082, 0.082]) {
+    head.add(ball(0.039, eyeWhite, ex, 0.04, 0.188, 14));
+    head.add(ball(0.021, eyeDark, ex, 0.037, 0.22, 12));
+    head.add(ball(0.008, mat("#ffffff"), ex - 0.006, 0.047, 0.237, 8));
+    head.add(box(0.075, 0.018, 0.025, hairM, ex, 0.105, 0.19, false));
   }
   head.add(box(0.085, 0.022, 0.02, mat("#8e5147"), 0, -0.12, 0.195, false));
 
