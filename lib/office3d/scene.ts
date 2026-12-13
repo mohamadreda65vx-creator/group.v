@@ -189,13 +189,23 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
     }
     /* compact desktop monitor */
     const monitor = new THREE.Group();
-    monitor.add(box(0.72, 0.48, 0.055, dark, 0, 0.31, -0.32));
+    monitor.add(box(0.76, 0.52, 0.065, dark, 0, 0.33, -0.32));
     const sm = new THREE.MeshStandardMaterial({ color: 0x101b2a, emissive: new THREE.Color(0x79c7e8), emissiveIntensity: 0.12, roughness: 0.3 });
-    monitor.add(box(0.65, 0.39, 0.012, sm, 0, 0.32, -0.285));
+    monitor.add(box(0.68, 0.42, 0.014, sm, 0, 0.34, -0.282));
     monitor.add(box(0.055, 0.2, 0.055, deskMetal, 0, 0.09, -0.32));
-    monitor.add(box(0.34, 0.035, 0.2, deskMetal, 0, -0.015, -0.32));
+    monitor.add(box(0.36, 0.035, 0.2, deskMetal, 0, -0.015, -0.32));
+    // Webcam, keyboard and mouse add the small practical details visible in the reference desks.
+    monitor.add(ball(0.035, mat("#202a35"), 0, 0.57, -0.285, 10));
     monitor.position.set(0, 1.0, 0);
     g.add(monitor);
+    g.add(box(0.68, 0.035, 0.22, mat("#c7cbd0", { rough: 0.55 }), 0, 1.015, 0.34));
+    for (let ky = 0; ky < 3; ky += 1) for (let kx = 0; kx < 13; kx += 1) {
+      g.add(box(0.035, 0.008, 0.035, mat("#737d87", { rough: 0.65 }), -0.29 + kx * 0.048, 1.037, 0.27 + ky * 0.055, false));
+    }
+    g.add(box(0.13, 0.025, 0.19, mat("#d4d7da"), 0.55, 1.015, 0.31));
+    // A shallow drawer pedestal is tucked below one side of the desk.
+    g.add(box(0.42, 0.62, 0.62, mat("#aeb5bb"), 0.92, 0.45, -0.28));
+    for (const dy of [0.28, 0.48]) g.add(box(0.29, 0.025, 0.018, deskMetal, 0.92, dy, 0.04, false));
     if (id) screens[id] = sm;
     /* signature orange articulated lamp from the reference */
     const lampG = new THREE.Group();
@@ -215,10 +225,26 @@ export function buildOffice(scene: THREE.Scene): OfficeParts {
   };
   const makeChair = (x: number, z: number) => {
     const c = new THREE.Group();
-    c.add(box(0.66, 0.13, 0.66, mat("#52677c", { rough: 0.88 }), 0, 0.55, 0),
-      box(0.66, 0.82, 0.13, mat("#40566d", { rough: 0.88 }), 0, 0.98, -0.29),
-      cyl(0.045, 0.045, 0.5, deskMetal, 0, 0.27, 0),
-      box(0.62, 0.045, 0.62, deskMetal, 0, 0.035, 0));
+    const upholstery = mat("#52677c", { rough: 0.88 });
+    const darkUpholstery = mat("#40566d", { rough: 0.88 });
+    c.add(
+      box(0.68, 0.14, 0.68, upholstery, 0, 0.57, 0),
+      box(0.68, 0.78, 0.14, darkUpholstery, 0, 1.02, -0.29),
+      box(0.54, 0.1, 0.12, upholstery, 0, 1.43, -0.29),
+      cyl(0.065, 0.065, 0.34, deskMetal, 0, 0.32, 0),
+    );
+    // Padded arm rests and metal supports make each workstation chair read as a real office chair.
+    for (const side of [-1, 1]) {
+      c.add(box(0.09, 0.42, 0.09, deskMetal, side * 0.38, 0.76, -0.02));
+      c.add(box(0.1, 0.07, 0.48, darkUpholstery, side * 0.38, 0.98, 0.02));
+      const spoke = box(0.48, 0.045, 0.055, deskMetal, side * 0.23, 0.07, 0);
+      spoke.rotation.y = side * 0.72;
+      c.add(spoke);
+      const wheel = cyl(0.055, 0.055, 0.12, mat("#263344", { rough: 0.55 }), side * 0.43, 0.055, 0.08);
+      wheel.rotation.z = Math.PI / 2;
+      c.add(wheel);
+    }
+    c.add(box(0.055, 0.045, 0.48, deskMetal, 0, 0.07, 0));
     c.position.set(x, 0, z);
     scene.add(c);
   };
@@ -411,16 +437,30 @@ export function buildPerson(look: AgentProfile["look"]): Person {
   const hip = new THREE.Group(); hip.position.y = STAND_HIP; group.add(hip);
 
   /* rounded stylized body, less blocky and closer to a modern life-sim character */
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.32, 5, 10), shirt);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.235, 0.34, 6, 12), shirt);
   torso.position.set(0, 0.34, 0); torso.castShadow = true; hip.add(torso);
+  // Shoulder shape, jacket/shirt placket and collar break up the single-piece silhouette.
+  hip.add(ball(0.16, shirt, -0.22, 0.53, 0, 14), ball(0.16, shirt, 0.22, 0.53, 0, 14));
   hip.add(box(0.48, 0.15, 0.27, pants, 0, 0.02, 0));
   hip.add(box(0.055, 0.3, 0.018, accent, 0, 0.43, 0.225, false));
   hip.add(cyl(0.075, 0.075, 0.14, skin, 0, 0.68, 0));
+  hip.add(box(0.13, 0.09, 0.035, mat("#e8e5dc"), -0.075, 0.57, 0.19, false),
+    box(0.13, 0.09, 0.035, mat("#e8e5dc"), 0.075, 0.57, 0.19, false));
 
   const head = new THREE.Group(); head.position.set(0, 0.86, 0); hip.add(head);
-  head.add(ball(0.2, skin, 0, 0, 0, 28));
-  head.add(ball(0.025, mat("#111"), -0.075, 0.03, 0.185, 10), ball(0.025, mat("#111"), 0.075, 0.03, 0.185, 10));
-  head.add(box(0.05, 0.03, 0.03, mat("#b3563f"), 0, -0.07, 0.19, false));
+  const faceShape = new THREE.Mesh(new THREE.SphereGeometry(0.2, 28, 20), skin);
+  faceShape.scale.set(0.91, 1.08, 0.9); faceShape.castShadow = true; head.add(faceShape);
+  // Ears, nose, whites of the eyes and brows give the low-poly faces readable human features.
+  head.add(ball(0.045, skin, -0.19, -0.005, 0, 12), ball(0.045, skin, 0.19, -0.005, 0, 12));
+  head.add(ball(0.035, skin, 0, -0.025, 0.185, 12));
+  const eyeWhite = mat("#f4eee4", { rough: 0.65 });
+  const eyeDark = mat("#20252b", { rough: 0.4 });
+  for (const ex of [-0.075, 0.075]) {
+    head.add(ball(0.034, eyeWhite, ex, 0.035, 0.166, 12));
+    head.add(ball(0.018, eyeDark, ex, 0.032, 0.195, 10));
+    head.add(box(0.065, 0.014, 0.025, hairM, ex, 0.092, 0.17, false));
+  }
+  head.add(box(0.07, 0.018, 0.018, mat("#8e5147"), 0, -0.105, 0.18, false));
 
   const cap = () => { const c = new THREE.Mesh(new THREE.SphereGeometry(0.215, 28, 16, 0, Math.PI * 2, 0, Math.PI * 0.55), hairM); c.position.set(0, 0.015, -0.01); c.castShadow = true; return c; };
   switch (look.hairStyle) {
@@ -440,9 +480,12 @@ export function buildPerson(look: AgentProfile["look"]): Person {
 
   const mkArm = (sx: number) => {
     const sh = new THREE.Group(); sh.position.set(sx * 0.33, 0.58, 0);
-    sh.add(cyl(0.105, 0.09, 0.34, shirt, 0, -0.17, 0));
+    sh.add(cyl(0.105, 0.09, 0.34, shirt, 0, -0.17, 0),
+      ball(0.095, shirt, 0, -0.31, 0, 12));
     const el = new THREE.Group(); el.position.y = -0.34; sh.add(el);
-    el.add(cyl(0.085, 0.075, 0.3, shirt, 0, -0.15, 0), ball(0.075, skin, 0, -0.33, 0, 14));
+    el.add(cyl(0.085, 0.075, 0.3, shirt, 0, -0.15, 0),
+      ball(0.075, skin, 0, -0.33, 0, 14),
+      ball(0.052, skin, 0, -0.37, 0.025, 12));
     hip.add(sh);
     return { sh, el };
   };
@@ -450,9 +493,11 @@ export function buildPerson(look: AgentProfile["look"]): Person {
 
   const mkLeg = (sx: number) => {
     const th = new THREE.Group(); th.position.set(sx * 0.13, -0.02, 0);
-    th.add(cyl(0.105, 0.095, 0.48, pants, 0, -0.24, 0));
+    th.add(cyl(0.112, 0.095, 0.48, pants, 0, -0.24, 0));
     const sn = new THREE.Group(); sn.position.y = -0.48; th.add(sn);
-    sn.add(cyl(0.09, 0.08, 0.44, pants, 0, -0.22, 0), ball(0.11, shoe, 0, -0.48, 0.08, 14));
+    sn.add(cyl(0.09, 0.08, 0.44, pants, 0, -0.22, 0),
+      ball(0.115, shoe, 0, -0.48, 0.09, 16),
+      box(0.17, 0.065, 0.23, shoe, 0, -0.51, 0.11));
     hip.add(th);
     return { th, sn };
   };
