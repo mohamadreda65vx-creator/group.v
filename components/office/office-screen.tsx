@@ -85,10 +85,6 @@ function OfficeInner() {
   const pct = total ? Math.round((done / total) * 100) : 0;
   const missingKeys = AGENTS.filter((a) => ready[a.id] === false).map((a) => a.nameAr);
 
-  if (!isSupabaseConfigured) {
-    return <Notice tone="warning" title="Supabase مش متظبط">ضيف NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY في ملف البيئة.</Notice>;
-  }
-
   return (
     <div className="space-y-6">
       <PageHeader
@@ -118,6 +114,7 @@ function OfficeInner() {
       />
 
       {loadError ? <Notice tone="danger" title="مشكلة في التحميل">{loadError} — لو الجداول لسه ما اتعملتش شغّل ملف supabase/migrations/0005_agency_core.sql.</Notice> : null}
+      {!isSupabaseConfigured ? <Notice tone="warning" title="Supabase مش متظبط">المكتب ثلاثي الأبعاد ظاهر، لكن تحميل المشاريع والمهام يحتاج NEXT_PUBLIC_SUPABASE_URL و NEXT_PUBLIC_SUPABASE_ANON_KEY.</Notice> : null}
       {missingKeys.length > 0 ? (
         <Notice tone="warning" title="موظفين من غير مفاتيح API">
           {missingKeys.join("، ")} — محتاجين تربط مفتاح الموديل بتاعهم. روح <Link href="/settings" className="underline">الربط والموديلات</Link> وهات المفتاح من المزوّد والصقه هناك.
@@ -131,6 +128,16 @@ function OfficeInner() {
           description="اختار براند، اكتب البريف وحسابات العميل، والفريق هيبدأ فورًا: بحث بصري، استراتيجية، خطة، تصميمات وفيديوهات ومراجعة."
           action={<div className="flex gap-2"><Button variant="primary" size="md" onClick={() => setBriefOpen(true)}><Plus className="h-4 w-4" /> بريف جديد</Button><ButtonLink href="/brands" size="md">إدارة البراندات</ButtonLink></div>}
         />
+      ) : null}
+
+      {!project ? (
+        <section aria-label="المكتب ثلاثي الأبعاد" className="office-floor rounded-[28px] border border-line p-4 sm:p-6">
+          <div className="mb-4 flex items-center justify-between gap-2">
+            <h2 className="text-sm font-semibold text-white/80">المكتب ثلاثي الأبعاد</h2>
+            <span className="text-xs text-white/45">معاينة المكتب — ابدأ ببريف لتشغيل المهام</span>
+          </div>
+          <Office3D tasks={tasks} models={models} onOpen={setOpenAgent} />
+        </section>
       ) : null}
 
       {project ? (
