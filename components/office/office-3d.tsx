@@ -16,8 +16,8 @@ import { cn } from "@/lib/utils";
 const isDone = (t: Task) => t.status === "delivered" || t.status === "approved";
 const isWorking = (t: Task) => t.status === "working" || t.status === "needs_compose";
 
-const CAM_PERSP = { pos: new THREE.Vector3(17, 24, 29), target: new THREE.Vector3(0, 0.85, -0.4) };
-const CAM_TOP = { pos: new THREE.Vector3(0, 36, -0.4), target: new THREE.Vector3(0, 0, -0.4) };
+const CAM_PERSP = { pos: new THREE.Vector3(21, 30, 39), target: new THREE.Vector3(0, 0.85, -4.3) };
+const CAM_TOP = { pos: new THREE.Vector3(0, 46, -4.3), target: new THREE.Vector3(0, 0, -4.3) };
 
 function caption(note: string | null, mine: Task[]): { text: string; tone: "work" | "warn" | "ok" | "idle" } | null {
   if (note) return { text: note, tone: "idle" };
@@ -99,7 +99,7 @@ export function Office3D({ tasks, models, onOpen, onUnsupported }: { tasks: Task
     controls.rotateSpeed = 0.72;
     controls.zoomSpeed = 1.0;
     controls.minDistance = 1.8;
-    controls.maxDistance = 48;
+    controls.maxDistance = 68;
     controls.minPolarAngle = 0.12;
     controls.maxPolarAngle = 1.56;
     controls.update();
